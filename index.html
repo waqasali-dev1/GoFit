@@ -662,7 +662,7 @@ var DEMO3D={lat:1,press:1,ipress:1,ohp:1,dips:1,push:1,pushup:1,ipush:1,dpush:1,
 function use3d(anim,name){
 if(DEMO3D[anim])return 1;
 var n=String(name||"").toLowerCase();
-return n.indexOf("push-up")>=0||n.indexOf("push up")>=0||n.indexOf("shoulder tap")>=0||/^(barbell row|lat pulldown|incline barbell press|cable fly|rope pushdown|ez-bar curl|hammer curl|assisted dip|back squat|hack squat or back squat|romanian deadlift|seated leg curl|standing calf raise|calf raises|seated db shoulder press|seated dumbbell shoulder press|dumbbell lateral raise|db lateral raise|face pull|cable crunch|incline machine press|chest-supported row|chest-supported dumbbell row|inverted row|water-bottle curl$|backpack goblet squat$|backpack romanian deadlift$|glute bridge$|hip thrust|backpack pullover|concentration curl|prone y raise$|dead bug$|water-bottle lateral raise$|one-arm backpack row$|(db|dumbbell) curl$|(db|dumbbell) romanian deadlift$|((db|dumbbell) )?goblet squat$|(db|dumbbell) leg curl$|standing (db|dumbbell) calf raise$|weighted crunch$|rear-delt ((db|dumbbell) )?fly(, elbows high)?$|bent-over (water-bottle )?rear-delt raise$|weighted dips?$|(barbell )?bench press$|straight-arm pulldown$|hanging knee raise$|leg extension$|side plank$|walking lunge$|seated cable row$|plank$|(db|dumbbell) bench press$|one-arm (db|dumbbell) row$|lying leg raise$|reverse lunge$|(db|dumbbell) pullover$|step-?up$|(pull-?up or assisted pull-?up|(band-)?assisted pull-?up|weighted pull-?up|neutral-grip pull-?up|chin-?up|pull-?up)$)/.test(n);
+return n.indexOf("push-up")>=0||n.indexOf("push up")>=0||n.indexOf("shoulder tap")>=0||/^(barbell row|lat pulldown|incline barbell press|cable fly|rope pushdown|ez-bar curl|hammer curl|assisted dip|back squat|hack squat or back squat|romanian deadlift|seated leg curl|standing calf raise|calf raises|seated db shoulder press|seated dumbbell shoulder press|dumbbell lateral raise|db lateral raise|face pull|cable crunch|incline machine press|chest-supported row|chest-supported dumbbell row|inverted row|water-bottle curl$|backpack goblet squat$|backpack romanian deadlift$|glute bridge$|hip thrust|backpack pullover|concentration curl|prone y raise$|dead bug$|water-bottle lateral raise$|one-arm backpack row$|(db|dumbbell) curl$|(db|dumbbell) romanian deadlift$|((db|dumbbell) )?goblet squat$|(db|dumbbell) leg curl$|standing (db|dumbbell) calf raise$|weighted crunch$|rear-delt ((db|dumbbell) )?fly(, elbows high)?$|bent-over (water-bottle )?rear-delt raise$|weighted dips?$|(barbell )?bench press$|straight-arm pulldown$|hanging knee raise$|leg extension$|side plank$|walking lunge$|seated cable row$|plank$|(db|dumbbell) bench press$|one-arm (db|dumbbell) row$|lying leg raise$|reverse lunge$|(db|dumbbell) pullover$|step-?up$|(pull-?up or assisted pull-?up|(band-)?assisted pull-?up|weighted pull-?up|neutral-grip pull-?up|chin-?up|pull-?up|pendlay row|band face pull|meadows row|one-arm dumbbell row, elbow out|bent-over dumbbell row|bent-over backpack row|front squat|bulgarian split squat|rear-foot-elevated split squat|sissy squat or leg extension|heels-elevated squat|single-leg calf raise|single-leg dumbbell calf raise|ab wheel rollout|preacher curl|slow dead bug|dead bug)$)/.test(n);
 }
 var trainDemo=null,trainDemoToken=0;
 function releaseTrainDemo(){trainDemoToken++;if(trainDemo){trainDemo.dispose();trainDemo=null}}
@@ -1012,8 +1012,17 @@ lcr:["Lie on your back with your knees bent and your feet flat, hands behind you
 bridge:["Lie on your back with your knees bent and your feet flat, close to your glutes. Keep your head, arms and feet still.","Push through your heels to lift your hips until your body is a straight line from shoulders to knees. Squeeze your glutes and hold for 2 seconds.","Lower your hips slowly back to the floor."],
 bicy:["Lie on your back with your hands behind your head.","Bring one knee in and turn the opposite shoulder toward it while the other leg extends.","Switch sides slowly."],
 prony:["Lie face down with your arms forward in a Y shape.","Lift your arms off the floor, squeezing your shoulder blades together.","Lower slowly."] ,
-hipthrust:["Sit on the floor with your upper back resting on a bench and the bar across your hip crease. Bend your knees and plant your feet flat about hip-width apart.","Brace your core, tuck your ribs and grip the bar just outside your hips.","Drive through your heels and thrust your hips up until your body is a straight line from shoulders to knees, then lower slowly."]};
-function hw(t,name){var s=HW[name&&/hip thrust/i.test(name)?"hipthrust":t];return s?'<div class="how"><ol>'+s.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+"</ol></div>":""}
+hipthrust:["Sit on the floor with your upper back resting on a bench and the bar across your hip crease. Bend your knees and plant your feet flat about hip-width apart.","Brace your core, tuck your ribs and grip the bar just outside your hips.","Drive through your heels and thrust your hips up until your body is a straight line from shoulders to knees, then lower slowly."],
+prow:["Hinge forward at the hips with a flat back and let the bar hang at arm's length under your shoulders.","Pull the bar off the floor to your lower ribs and squeeze your shoulder blades.","Lower the bar all the way back to the floor. Reset your brace before every rep."],
+mrow:["Wedge the barbell into the corner so one end points at you. Stand side-on, hinge with a flat back, and grip the sleeve with one hand.","Pull the sleeve to your hip by driving your elbow up and out to the side, not straight back.","Squeeze your shoulder blade, pause, then lower slowly until your arm is fully stretched."],
+fsquat:["Rest the bar on the front of your shoulders with your elbows high and hands just outside shoulder width. Brace before you move.","Sit straight down, torso upright, knees tracking over your toes and heels flat.","Drive through your whole foot to stand tall with the bar over your mid-foot."],
+bss:["Stand a long step in front of a knee-height bench and rest your back foot on top. Hold lightly for balance, chest tall.","Drop straight down, front shin near vertical, until your front thigh is about parallel.","Drive through your whole front foot to stand. Finish all reps on one leg, then switch."],
+sissy:["Keep your torso upright and slowly bend your knees forward while your heels stay down or on a small plate.","Lower as far as you can control without your heels lifting or your back rounding.","Drive back up through your quads to the start."],
+calf1:["Stand tall on one leg near a wall for balance, other foot lifted.","Lower your heel below the level of your toes for a full stretch.","Rise onto the ball of your foot as high as you can, pause, then lower slowly."],
+roll:["Kneel on the floor with the ab wheel under your shoulders. Brace your abs and squeeze your glutes.","Keeping arms straight and back flat, roll forward only as far as you can without your lower back arching.","Pull back with your lats and abs until your knees are under your hips."] ,
+pcurl:["Rest the back of your upper arms flat on the preacher pad, elbows pointing down, wrists straight.","Curl the weight up by bending only your elbows and squeeze your biceps.","Lower slowly until your arms are fully straight, keeping your upper arms on the pad."]};
+var HWN={"pendlay row":"prow","meadows row":"mrow","band face pull":"fpull","front squat":"fsquat","bulgarian split squat":"bss","rear-foot-elevated split squat":"bss","sissy squat or leg extension":"sissy","heels-elevated squat":"sissy","single-leg calf raise":"calf1","single-leg dumbbell calf raise":"calf1","ab wheel rollout":"roll","slow dead bug":"dbug","preacher curl":"pcurl","concentration curl":"pcurl"};
+function hw(t,name){var lk=String(name||"").toLowerCase(),k=HWN[lk]||(name&&/hip thrust/i.test(name)?"hipthrust":t),s=HW[k];return s?'<div class="how"><ol>'+s.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+"</ol></div>":""}
 function st(i,o){var e=$(i);if(e)for(var k in o)e.setAttribute(k,o[k])}
 function demoHost(key, name){
 return '<div class="stage3d"><div class="demo3d" id="demo3d" data-demo="'+esc(key)+'" data-name="'+esc(name)+'"></div></div>';
@@ -1752,14 +1761,17 @@ await window.sb.from("workout_sessions").insert({user_id:sbUser.id,workout_name:
   go.onclick=function(){var f=later;hide(true);if(f)f()};
   document.getElementById("pwa-x").onclick=function(){hide(true)};
 
+  var ua=navigator.userAgent||"",ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/Android/.test(ua);
   window.addEventListener("beforeinstallprompt",function(e){
-    e.preventDefault();evt=e;
+    e.preventDefault();
+    if(android)return;
+    evt=e;
     show("Install GoFit on your phone for quick, offline access.","Install",function(){if(evt){evt.prompt();evt=null}});
   });
   window.addEventListener("appinstalled",function(){hide(false);try{gtag("event","pwa_install")}catch(e){}});
 
-  var ua=navigator.userAgent||"",ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-  if(ios&&!standalone){setTimeout(function(){show("To install: tap the Share button, then “Add to Home Screen”.","Got it",null)},2500)}
+  if(android&&!standalone){setTimeout(function(){show("Get the GoFit app for the best experience.","Get it",function(){location.href="https://play.google.com/store/apps/details?id=com.gofitgym"})},2500)}
+  else if(ios&&!standalone){setTimeout(function(){show("To install: tap the Share button, then “Add to Home Screen”.","Got it",null)},2500)}
 })();
 </script>
 </body></html>

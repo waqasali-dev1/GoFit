@@ -1,0 +1,117 @@
+import { mk, PI, cos, sin, sqrt, add, mul, ease, ik, TORSO, THIGH, SHIN, FARM, UARM, NECK, HEAD, FOOT, HIPJ, HAND, KNEE, ELB, WRI, ANK, BAR, HUB } from "../viewer/anatomy-engine.js";
+
+const CYCLE = 6.4;
+const HIP_Y = 50;
+const HIP_Z = 56;
+const PHI0 = 60 * PI / 180;
+const PHI1 = 83 * PI / 180;
+const ARM_REACH = 54;
+const WHEEL_Y = 8;
+const MAT = mk(1, 18, [[0, 1.8, 1.8, 42], [1, 1.8, 1.8, 42]], [], null);
+
+function rolloutPhase(t) {
+  t = ((t % CYCLE) + CYCLE) % CYCLE;
+  if (t < 0.7) return { u: 0, p: 0 };
+  if (t < 2.7) return { u: ease((t - 0.7) / 2.0), p: 1 };
+  if (t < 3.5) return { u: 1, p: 2 };
+  if (t < 6.0) return { u: 1 - ease((t - 3.5) / 2.5), p: 3 };
+  return { u: 0, p: 0 };
+}
+
+function rolloutPose(u) {
+  const o = [];
+  function T(d, from, to, up, col) { o.push({ d: d, A: from, B: to, u: up, col: col || "musc" }); }
+  const sg = [1, -1];
+  const phi = PHI0 + (PHI1 - PHI0) * u;
+  const cp = cos(phi), sp = sin(phi);
+  const a = [0, cp, sp];
+  const ut = [0, -sp, cp];
+  const P = [0, HIP_Y - 2 * u, HIP_Z + 4 * u];
+  const SC = add(P, mul(a, 44));
+  T(TORSO, add(P, mul(a, -10)), add(P, mul(a, 50)), ut);
+  const NB = add(P, mul(a, 50));
+  T(NECK, add(NB, mul(a, -2)), add(NB, mul(a, 7)), ut);
+  T(HEAD, add(NB, mul(a, 5)), add(NB, mul(a, 25)), ut, "head");
+  const wz = 100 + 44 * u;
+  o.E = [];
+  const wr = [];
+  for (let i = 0; i < 2; i++) {
+    const s = sg[i];
+    const S = add(SC, [s * 22, 0, 0]);
+    const tgt = [s * 20, WHEEL_Y + 4, wz];
+    const dx = tgt[0] - S[0], dy = tgt[1] - S[1], dz = tgt[2] - S[2];
+    const dl = sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    const W = [S[0] + dx / dl * ARM_REACH, S[1] + dy / dl * ARM_REACH, S[2] + dz / dl * ARM_REACH];
+    const r = ik(S, W, 30, 26, [0, -0.8, -0.5]);
+    o.E[i] = r.E;
+    wr.push(r.W);
+    T(UARM, S, r.E, mul(r.pole, -1));
+    T(FARM, r.E, r.W, mul(r.pole, -1));
+    T(ELB, add(r.E, [s * 0, 0, -4.2]), add(r.E, [0, 0, 4.2]), [0, -1, 0], "tend");
+    T(WRI, add(r.W, [-2.9, 0, 0]), add(r.W, [2.9, 0, 0]), [0, -1, 0], "tend");
+    T(HAND, add(r.W, [-3.9, 0, 1]), add(r.W, [3.9, 0, 1]), [0, -1, 0], "tend");
+  }
+  const wx = (wr[0][0] + wr[1][0]) / 2, wy = (wr[0][1] + wr[1][1]) / 2 - 5, wzz = (wr[0][2] + wr[1][2]) / 2;
+  for (let i = 0; i < 2; i++) {
+    const s = sg[i];
+    const H = [s * 9.5, P[1] - 2, P[2] + 1];
+    const K = [s * 10.5, 11, P[2]];
+    const Ak = [s * 10.5, 6, P[2] - 42];
+    T(HIPJ, add(H, [0, 0, -8.8]), add(H, [0, 0, 8.8]), [0, -1, 0]);
+    T(THIGH, H, K, [0, 0, -1]);
+    T(SHIN, K, Ak, [0, 0, -1]);
+    T(KNEE, add(K, [0, 0, -5.6]), add(K, [0, 0, 5.6]), [0, -1, 0], "tend");
+    T(ANK, add(Ak, [0, 0, -3.4]), add(Ak, [0, 0, 3.4]), [0, -1, 0], "tend");
+    T(FOOT, add(Ak, [0, 2, -1]), add(Ak, [0, -1, -15]), [0, 1, 0], "tend");
+  }
+  T(MAT, [0, 1.8, -40], [0, 1.8, 185], [0, 1, 0], "pad");
+  T(BAR, [-24, wy, wzz], [24, wy, wzz], [0, 1, 0], "hub");
+  T(HUB, [-24.5, wy, wzz], [-23.5, wy, wzz], [0, 1, 0], "hub");
+  T(HUB, [23.5, wy, wzz], [24.5, wy, wzz], [0, 1, 0], "hub");
+  o.hip = P;
+  o.wheel = [0, wy, wzz];
+  return o;
+}
+
+const PATH = (function () {
+  const h = [];
+  const e0 = [];
+  for (let i = 0; i <= 16; i++) {
+    const p = rolloutPose(i / 16);
+    h.push(p.hip);
+    e0.push(p.E[0]);
+  }
+  return [h, e0];
+})();
+
+export const AB_WHEEL_ANATOMY = {
+  label: "3D ab wheel rollout demonstration",
+  cycle: CYCLE,
+  phase: rolloutPhase,
+  pose: rolloutPose,
+  path: PATH,
+  role: { abs: 0, glut: 1, lats: 1, quad: 1 },
+  group: {
+    abs: ["abs"],
+    glut: ["glut"],
+    lats: ["lats"],
+    quad: ["quad"]
+  },
+  phases: ["Set", "Roll out", "Full reach", "Pull in"],
+  cues: [
+    "Kneel on a padded mat with the wheel directly under your shoulders. Grip the handles, keep your elbows straight and tuck your tailbone slightly to flatten your lower back.",
+    "Slowly push the wheel forward as your hips and shoulders hinge open together. Keep your ribs pulled down and your head neutral.",
+    "Go as far forward as you can, ideally until your torso is nearly parallel, without letting your lower back sag or arch.",
+    "Brace hard and drive your hips and core back so the wheel returns under your shoulders. Reset and repeat."
+  ],
+  muscles: [
+    ["abs", "Abs & core", 0],
+    ["glut", "Glutes", 1],
+    ["lats", "Lats", 1],
+    ["quad", "Quads", 1]
+  ],
+  yaw: 50,
+  pitch: 8,
+  views: { three: 50 },
+  view: { tg: [0, 30, 66], span: 235 }
+};
