@@ -1,12 +1,14 @@
 import { mk, PI, cos, sin, sqrt, add, mul, ease, ik, TORSO, THIGH, SHIN, FARM, UARM, NECK, HEAD, FOOT, HIPJ, HAND, KNEE, ELB, WRI, ANK, BAR, HUB } from "../viewer/anatomy-engine.js";
 
 const CYCLE = 6.4;
-const HIP_Y = 50;
+const HIP_Y = 44;
 const HIP_Z = 56;
-const PHI0 = 60 * PI / 180;
-const PHI1 = 83 * PI / 180;
+const PHI0 = 56 * PI / 180;
+const PHI1 = 86 * PI / 180;
 const ARM_REACH = 54;
-const WHEEL_Y = 8;
+const WHEEL_R = 12;
+const WHEEL = mk(1, 24, [[0, WHEEL_R, WHEEL_R, WHEEL_R], [1, WHEEL_R, WHEEL_R, WHEEL_R]], [], null);
+const POST = mk(1, 10, [[0, 2.6, 2.6, 2.6], [1, 2.6, 2.6, 2.6]], [], null);
 const MAT = mk(1, 18, [[0, 1.8, 1.8, 42], [1, 1.8, 1.8, 42]], [], null);
 
 function rolloutPhase(t) {
@@ -26,22 +28,22 @@ function rolloutPose(u) {
   const cp = cos(phi), sp = sin(phi);
   const a = [0, cp, sp];
   const ut = [0, -sp, cp];
-  const P = [0, HIP_Y - 2 * u, HIP_Z + 4 * u];
+  const P = [0, HIP_Y - 3 * u, HIP_Z + 8 * u];
   const SC = add(P, mul(a, 44));
   T(TORSO, add(P, mul(a, -10)), add(P, mul(a, 50)), ut);
   const NB = add(P, mul(a, 50));
   T(NECK, add(NB, mul(a, -2)), add(NB, mul(a, 7)), ut);
   T(HEAD, add(NB, mul(a, 5)), add(NB, mul(a, 25)), ut, "head");
-  const wz = 100 + 44 * u;
+  const wz = 100 + 52 * u;
   o.E = [];
   const wr = [];
   for (let i = 0; i < 2; i++) {
     const s = sg[i];
     const S = add(SC, [s * 22, 0, 0]);
-    const tgt = [s * 20, WHEEL_Y + 4, wz];
+    const tgt = [s * 20, 15, wz];
     const dx = tgt[0] - S[0], dy = tgt[1] - S[1], dz = tgt[2] - S[2];
     const dl = sqrt(dx * dx + dy * dy + dz * dz) || 1;
-    const W = [S[0] + dx / dl * ARM_REACH, S[1] + dy / dl * ARM_REACH, S[2] + dz / dl * ARM_REACH];
+    const W = [S[0] + dx / dl * Math.min(dl, ARM_REACH), S[1] + dy / dl * Math.min(dl, ARM_REACH), S[2] + dz / dl * Math.min(dl, ARM_REACH)];
     const r = ik(S, W, 30, 26, [0, -0.8, -0.5]);
     o.E[i] = r.E;
     wr.push(r.W);
@@ -51,7 +53,7 @@ function rolloutPose(u) {
     T(WRI, add(r.W, [-2.9, 0, 0]), add(r.W, [2.9, 0, 0]), [0, -1, 0], "tend");
     T(HAND, add(r.W, [-3.9, 0, 1]), add(r.W, [3.9, 0, 1]), [0, -1, 0], "tend");
   }
-  const wx = (wr[0][0] + wr[1][0]) / 2, wy = (wr[0][1] + wr[1][1]) / 2 - 5, wzz = (wr[0][2] + wr[1][2]) / 2;
+  const wx = (wr[0][0] + wr[1][0]) / 2, wy = (wr[0][1] + wr[1][1]) / 2 + 0.5, wzz = (wr[0][2] + wr[1][2]) / 2;
   for (let i = 0; i < 2; i++) {
     const s = sg[i];
     const H = [s * 9.5, P[1] - 2, P[2] + 1];
@@ -65,9 +67,14 @@ function rolloutPose(u) {
     T(FOOT, add(Ak, [0, 2, -1]), add(Ak, [0, -1, -15]), [0, 1, 0], "tend");
   }
   T(MAT, [0, 1.8, -40], [0, 1.8, 185], [0, 1, 0], "pad");
-  T(BAR, [-24, wy, wzz], [24, wy, wzz], [0, 1, 0], "hub");
-  T(HUB, [-24.5, wy, wzz], [-23.5, wy, wzz], [0, 1, 0], "hub");
-  T(HUB, [23.5, wy, wzz], [24.5, wy, wzz], [0, 1, 0], "hub");
+  T(WHEEL, [-4, wy, wzz], [4, wy, wzz], [0, 1, 0], "rig");
+  T(HUB, [-4.6, wy, wzz], [-3.4, wy, wzz], [0, 1, 0], "hub");
+  T(HUB, [3.4, wy, wzz], [4.6, wy, wzz], [0, 1, 0], "hub");
+  T(BAR, [-26, wy, wzz], [26, wy, wzz], [0, 1, 0], "rig");
+  for (let i = 0; i < 2; i++) {
+    const s = sg[i];
+    T(POST, [s * 14, wy, wzz], [s * 27, wy, wzz], [0, 1, 0], "rig");
+  }
   o.hip = P;
   o.wheel = [0, wy, wzz];
   return o;

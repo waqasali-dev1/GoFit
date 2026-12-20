@@ -13,7 +13,7 @@ function rowPose(u){
   T(TORSO,add(P,mul(a,-10)),add(P,mul(a,50)),ut);
   var hd=[0,cos(.42),sin(.42)],hu=[0,-sin(.42),cos(.42)],NB=add(P,mul(a,50));
   T(NECK,add(NB,mul(hd,-2)),add(NB,mul(hd,7)),ut);T(HEAD,add(NB,mul(hd,5)),add(NB,mul(hd,25)),hu,"head");
-  var Bt=lv([0,64,21],[0,105,17.5],u);
+  var Bt=lv([0,64,21],[0,101,-20],u);
   for(i=0;i<2;i++){var s=sg[i];S[i]=add(add(SC,[s*sx,0,0]),mul(a,-bk));
     var r=ik(S[i],add(Bt,[s*22,3,-1.5]),30,26,[s*.35,.5,-1]);
     o.E=o.E||[];o.E[i]=r.E;T(UARM,S[i],r.E,mul(r.pole,-1));T(FARM,r.E,r.W,mul(r.pole,-1));

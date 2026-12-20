@@ -1,4 +1,4 @@
-import { mk, PI, cos, sin, sqrt, add, mul, lv, ease, ik, TORSO, THIGH, SHIN, FARM, UARM, NECK, HEAD, FOOT, HIPJ, HAND, KNEE, ELB, WRI, ANK, BAR, PLATE, HUB } from "../viewer/anatomy-engine.js";
+import { mk, PI, cos, sin, sqrt, add, mul, lv, ease, ik, TORSO, THIGH, SHIN, FARM, UARM, NECK, HEAD, FOOT, HIPJ, HAND, KNEE, ELB, WRI, ANK } from "../viewer/anatomy-engine.js";
 
 const CYCLE = 6;
 const LAM = 68 * PI / 180;
@@ -8,11 +8,12 @@ const A = [0, cos(LAM), sin(LAM)];
 const UT = [0, -sin(LAM), cos(LAM)];
 const SC = add(P, mul(A, 44));
 const SHOULDER_X = -22;
-const REACH = 56;
-const HANG = [-30, SC[1] - 56, SC[2]];
-const TOP = [-34, SC[1] + 2, SC[2] - 4];
-const SLAB = mk(1, 18, [[0, 2.5, 2.5, 20], [1, 2.5, 2.5, 20]], [], null);
+const REACH = 55.2;
+const HANG = [-30, SC[1] - 50, SC[2] + 6];
+const TOP = [-30, 80, -20];
 const POST = mk(1, 10, [[0, 2.2, 2.2, 2.2], [1, 2.2, 2.2, 2.2]], [], null);
+const BAR = mk(1, 10, [[0, 1.8, 1.8, 1.8], [1, 1.8, 1.8, 1.8]], [], null);
+const DB_HEAD = mk(1, 14, [[0, 7, 7, 7], [1, 7, 7, 7]], [], null);
 
 function rowPhase(t) {
   t = ((t % CYCLE) + CYCLE) % CYCLE;
@@ -35,31 +36,24 @@ function rowPose(u) {
   T(HEAD, add(NB, mul(hd, 5)), add(NB, mul(hd, 25)), hu, "head");
   const Sw = add(SC, [SHOULDER_X, 0, 0]);
   const Ww = lv(HANG, TOP, u);
-  const rw = ik(Sw, Ww, 30, 26, [-0.9, 0.25, -0.4]);
+  const rw = ik(Sw, Ww, 30, 26, [-0.3, 0.55, -0.75]);
   const upw = mul(rw.pole, -1);
   T(UARM, Sw, rw.E, upw);
   T(FARM, rw.E, rw.W, upw);
   T(ELB, add(rw.E, [0, -4.2, 0]), add(rw.E, [0, 4.2, 0]), [0, 0, 1], "tend");
   T(WRI, add(rw.W, [-2.6, 0, 0]), add(rw.W, [2.6, 0, 0]), [0, 1, 0], "tend");
   T(HAND, add(rw.W, [0, 0, -3.9]), add(rw.W, [0, 0, 3.9]), [1, 0, 0], "tend");
-  const px = rw.W[0] - 2;
-  T(BAR, [-70, rw.W[1], rw.W[2] - 6], [70, rw.W[1], rw.W[2] - 6], [0, 1, 0], "bar");
-  [[52, 56], [56.5, 60.5]].forEach(function (pair) {
-    for (let k = 0; k < 2; k++) {
-      const g = k ? -1 : 1;
-      T(PLATE, [g * pair[0], rw.W[1], rw.W[2] - 6], [g * pair[1], rw.W[1], rw.W[2] - 6], [0, 1, 0], "plate");
-    }
-  });
-  for (let i = 0; i < 2; i++) T(HUB, [sg[i] * 60.4, rw.W[1], rw.W[2] - 6], [sg[i] * 61.2, rw.W[1], rw.W[2] - 6], [0, 1, 0], "hub");
+  T(BAR, add(rw.W, [0, 0, -7.5]), add(rw.W, [0, 0, 7.5]), [0, 1, 0], "bar");
+  T(DB_HEAD, add(rw.W, [0, 0, 7.5]), add(rw.W, [0, 0, 14.5]), [0, 1, 0], "rig");
+  T(DB_HEAD, add(rw.W, [0, 0, -14.5]), add(rw.W, [0, 0, -7.5]), [0, 1, 0], "rig");
   const Sr = add(SC, [-SHOULDER_X, 0, 0]);
-  const rr = ik(Sr, [-16, 78, SC[2] + 10], 30, 26, [0.35, 0, -1]);
+  const rr = ik(Sr, [14, 46, -2], 30, 26, [0.35, 0, -1]);
   const upr = mul(rr.pole, -1);
   T(UARM, Sr, rr.E, upr);
   T(FARM, rr.E, rr.W, upr);
   T(ELB, add(rr.E, [0, -4.2, 0]), add(rr.E, [0, 4.2, 0]), [0, 0, 1], "tend");
   T(WRI, add(rr.W, [0, -2.9, 0]), add(rr.W, [0, 2.9, 0]), [0, 0, 1], "tend");
   T(HAND, rr.W, add(rr.W, [0, 0, 8]), [0, 1, 0], "tend");
-  T(SLAB, [-27, 76, SC[2] + 16], [27, 76, SC[2] + 30], [0, 1, 0], "pad");
   for (let i = 0; i < 2; i++) {
     const s = sg[i];
     const H = add(P, [s * 9.5, -3, 0]);
@@ -107,8 +101,8 @@ export const MEADOWS_ROW_ANATOMY = {
   },
   phases: ["Set", "Pull", "Squeeze", "Lower"],
   cues: [
-    "Wedge the barbell into the corner so one end points at you. Stand side-on to it, hinge forward with a flat back, and grip the sleeve with one hand. Brace your abs.",
-    "Pull the sleeve toward your hip by driving your elbow up and out to the side, not straight back. Keep your torso square and still.",
+    "Hold a dumbbell in one hand and take a staggered stance. Hinge forward at the hips with a flat back and brace your abs.",
+    "Let the dumbbell hang under your shoulder, then pull it toward your hip by driving your elbow up and OUT to the side, not straight back. Keep your torso square and still.",
     "Squeeze your shoulder blade toward your spine at the top and pause for a second.",
     "Lower slowly until your arm is fully stretched, then reset your brace before the next rep."
   ],

@@ -53,7 +53,7 @@ function splitPose(u) {
     const isRear = i === 1;
     const H = add(P, [s * 9.5, -3, 0]);
     const z = isRear ? BACK_Z : FRONT_Z;
-    const y = isRear ? 9 + BENCH_H * u : 9;
+    const y = isRear ? 9 + BENCH_H : 9;
     const Ak = [s * (isRear ? 10 : 11), y, z];
     const r2 = ik(H, Ak, 44, 42, [s * 0.1, -0.2, 1]);
     if (!isRear) o.frontKnee = r2.E;
@@ -62,7 +62,8 @@ function splitPose(u) {
     T(SHIN, r2.E, r2.W, r2.pole);
     T(KNEE, add(r2.E, [0, -5.6, 0]), add(r2.E, [0, 5.6, 0]), [0, 0, 1], "tend");
     T(ANK, add(Ak, [0, -3.4, 0]), add(Ak, [0, 3.4, 0]), [0, 0, 1], "tend");
-    T(FOOT, add(Ak, [s * 0.5, -5, -7]), add(Ak, [s * 1.5, -5, 17]), [0, 1, 0], "tend");
+    if (isRear) T(FOOT, add(Ak, [s * 0.5, -2, 2]), add(Ak, [s * 1.5, -7, 10]), [0, 1, 0], "tend");
+    else T(FOOT, add(Ak, [s * 0.5, -5, -7]), add(Ak, [s * 1.5, -5, 17]), [0, 1, 0], "tend");
   }
   T(BENCH, [-30, BENCH_H + 2, BACK_Z - 14], [30, BENCH_H + 2, BACK_Z + 10], [0, 1, 0], "pad");
   for (let i = 0; i < 2; i++) {

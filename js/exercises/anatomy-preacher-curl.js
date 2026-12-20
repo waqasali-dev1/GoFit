@@ -4,9 +4,11 @@ const CYCLE = 5.2;
 const LEAN = 2 * PI / 180;
 const A = [0, cos(LEAN), sin(LEAN)];
 const UT = [0, -sin(LEAN), cos(LEAN)];
-const P = [0, 90, -4];
+const P = [0, 54, -6];
 const SC = add(P, mul(A, 44));
 const PAD = mk(1, 14, [[0, 3, 3, 10], [1, 3, 3, 10]], [], null);
+const SEAT = mk(1, 18, [[0, 4, 4, 14], [1, 4, 4, 14]], [], null);
+const POST = mk(1, 10, [[0, 2.2, 2.2, 2.2], [1, 2.2, 2.2, 2.2]], [], null);
 
 function curlPhase(t) {
   t = ((t % CYCLE) + CYCLE) % CYCLE;
@@ -35,10 +37,13 @@ function curlPose(u) {
   T(NECK, add(NB, mul(A, -2)), add(NB, mul(A, 7)), UT);
   T(HEAD, add(NB, mul(A, 5)), add(NB, mul(A, 25)), UT, "head");
   const grips = [];
+  const arms = [];
   for (let i = 0; i < 2; i++) {
     const s = sg[i];
     const S = add(SC, [s * 22, 0, 0]);
-    const E = add(S, mul(unit([-s * 0.22, -0.9, 0.42]), 30));
+    const d = unit([-s * 0.18, -0.85, 0.45]);
+    const E = add(S, mul(d, 30));
+    arms.push({ s: s, S: S, d: d, E: E });
     const f = unit([-s * 0.2, -cos(theta), sin(theta)]);
     const W = add(E, mul(f, 26));
     const n = unit(cross(f, [0, 1, 0]));
@@ -57,16 +62,24 @@ function curlPose(u) {
     T(PLATE, [g * 41, bar[1], bar[2]], [g * 45, bar[1], bar[2]], [0, 1, 0], "plate");
     T(HUB, [g * 45, bar[1], bar[2]], [g * 46, bar[1], bar[2]], [0, 1, 0], "hub");
   }
-  T(PAD, [-24, P[1] - 30, P[2] + 26], [24, P[1] - 18, P[2] + 34], [0, 1, 0], "pad");
+  for (const arm of arms) {
+    const pa = add(add(arm.S, mul(arm.d, -4)), [arm.s * 4, -7, -2]);
+    const pb = add(add(arm.E, mul(arm.d, 16)), [arm.s * 4, -7, -2]);
+    T(PAD, pa, pb, [0, 1, 0], "pad");
+    T(POST, [arm.s * 20, 2, pb[2]], [arm.s * 20, pb[1] - 6, pb[2]], [0, 0, 1], "rig");
+  }
+  T(POST, [-20, 2, arms[1].E[2] + 5], [20, 2, arms[1].E[2] + 5], [0, 1, 0], "rig");
+  T(SEAT, [-16, 49, -12], [16, 49, 32], [0, 1, 0], "pad");
+  T(POST, [0, 2, -6], [0, 47, -6], [1, 0, 0], "rig");
   for (let i = 0; i < 2; i++) {
     const s = sg[i];
     const H = add(P, [s * 9.5, -3, 0]);
-    const Ak = [s * 12, 9, 0];
-    const r2 = ik(H, Ak, 44, 42, [s * 0.2, 0, 1]);
+    const K = [s * 11, P[1] - 3, 34];
+    const Ak = [s * 12, 9, 34];
     T(HIPJ, add(H, [0, -8.8, 0]), add(H, [0, 8.8, 0]), [0, 0, 1]);
-    T(THIGH, H, r2.E, r2.pole);
-    T(SHIN, r2.E, r2.W, r2.pole);
-    T(KNEE, add(r2.E, [0, -5.6, 0]), add(r2.E, [0, 5.6, 0]), [0, 0, 1], "tend");
+    T(THIGH, H, K, [0, 0, -1]);
+    T(SHIN, K, Ak, [0, 0, -1]);
+    T(KNEE, add(K, [0, -5.6, 0]), add(K, [0, 5.6, 0]), [0, 0, 1], "tend");
     T(ANK, add(Ak, [0, -3.4, 0]), add(Ak, [0, 3.4, 0]), [0, 0, 1], "tend");
     T(FOOT, add(Ak, [s * 0.5, -5, -7]), add(Ak, [s * 1.5, -5, 17]), [0, 1, 0], "tend");
   }
@@ -97,7 +110,7 @@ export const PREACHER_CURL_ANATOMY = {
   },
   phases: ["Set", "Curl", "Squeeze", "Lower"],
   cues: [
-    "Sit at the preacher station and rest the back of your upper arms flat on the pad, elbows pointing down. Grip the bar or dumbbells with straight wrists.",
+    "Sit at the preacher station and rest the back of your upper arms flat on the angled pad, elbows pointing down. Grip the bar or dumbbells with straight wrists.",
     "Keeping your upper arms locked on the pad, curl the weight up by bending only your elbows. Squeeze your biceps at the top.",
     "Hold the squeeze for a moment, then lower slowly until your arms are fully straight again.",
     "Do not let your elbows lift off the pad or your shoulders shrug. Control the weight on the way down."
