@@ -34,6 +34,17 @@ function ensureStyle() {
     ".av-chips button.on{background:rgba(255,255,255,.14);border-color:#e8eef5;color:#fff}",
     ".av-note{margin:0;padding:6px 14px 14px;color:#b7c3d1;font-size:12px;font-weight:650}"
   ].join("");
+  style.textContent += `
+    .anatomy-viewer .av-stage{overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#273342,#0b1018 80%)}
+    .av-stage canvas[hidden]{display:none!important}
+    .anatomy-viewer .av-row button{padding:10px 4px;font-size:12px;min-width:0;white-space:normal;line-height:1.2}
+    .anatomy-viewer .av-row button.on,.anatomy-viewer .av-phases span.on{background:#ff791f;color:#121212}
+    .anatomy-viewer .av-selector{padding:12px}
+    .av-selector button:first-child{flex-grow:1.55}
+    .anatomy-viewer .av-tag{font-size:10px}
+    .anatomy-viewer .av-phases span{font-size:11px;padding:7px 2px;gap:3px}
+    .anatomy-viewer .av-row{gap:4px}
+  `;
   document.head.appendChild(style);
 }
 
@@ -135,13 +146,45 @@ export function mountAnatomyViewer(container, settings) {
     state.path = !state.path;
     sync();
   });
-  const genderButton = button("", function () {
-    state.gender = state.gender === "f" ? "m" : "f";
-    setGender(state.gender);
-    try { localStorage.setItem("gofit_demo_gender", state.gender); } catch (error) { return; }
-    sync();
-  });
-  [playButton, restartButton, slowButton, pathButton, genderButton].forEach(function (node) { controlRow.appendChild(node); });
+  // Store only the override. Auto follows later profile edits.
+  const profile=settings.profileGender==="f"?"f":"m";
+  const key="gofit.avatar.v2:"+encodeURIComponent(settings.account||"guest");
+  let choice="auto";
+  try { const saved=localStorage.getItem(key); if(["m","f"].includes(saved)) choice=saved; } catch {}
+  const selector=el("div","av-row av-selector");
+  const choices={};
+  for (const [id,text] of [["auto","Auto · "+(profile==="f"?"Female":"Male")],["m","Male"],["f","Female"]]) {
+    choices[id]=button(text,()=>{
+      choice=id;
+      try { if(id==="auto") localStorage.removeItem(key); else localStorage.setItem(key,id); } catch {}
+      sync();
+    });
+    selector.appendChild(choices[id]);
+  }
+  let zoom=1;
+  const tools=el("div","av-row");
+  const quality=button("Classic",()=>{useGPU=!useGPU;sync()});
+  tools.append(button("−",()=>{zoom=Math.max(.65,zoom-.15)}),button("Reset zoom",()=>{zoom=1}),button("+",()=>{zoom=Math.min(2.5,zoom+.15)}),quality);
+  [playButton,restartButton,slowButton,pathButton].forEach(node=>controlRow.appendChild(node));
+  let gpu=null,useGPU=false;
+  quality.hidden=true;
+  const enhanced=el("canvas");
+  enhanced.setAttribute("aria-label",def.label);
+  enhanced.setAttribute("role","img");
+  enhanced.hidden=true;
+  stage.insertBefore(enhanced,canvas);
+  function fallback(){
+    useGPU=false;
+    quality.hidden=true;
+    if(gpu)gpu.dispose();
+    gpu=null;sync();
+  }
+  enhanced.addEventListener("webglcontextlost",fallback);
+  if(settings.studio) import("./studio.js").then(({studio})=>{
+    if(disposed)return;
+    gpu=studio(enhanced,def);
+    useGPU=true;quality.hidden=false;sync();
+  }).catch(()=>{if(!disposed)fallback()});
 
   const legend = el("div", "av-legend");
   const title = el("h4", "", "Muscles worked ");
@@ -168,12 +211,12 @@ export function mountAnatomyViewer(container, settings) {
 
   const note = el("p", "av-note", "New to this lift? Start light, move slowly (about 2 s up, 2 s down) and copy the animation.");
 
-  container.appendChild(stage);
+  container.append(selector,stage);
   container.appendChild(phases);
   container.appendChild(cue);
   container.appendChild(viewRow);
   container.appendChild(controlRow);
-  container.appendChild(legend);
+  container.append(tools,legend);
   container.appendChild(note);
 
   function sync() {
@@ -188,7 +231,14 @@ export function mountAnatomyViewer(container, settings) {
     slowButton.textContent = state.slow ? "Normal speed" : "Slow motion";
     slowButton.className = state.slow ? "on" : "";
     pathButton.textContent = state.path ? "Hide path" : "Show path";
-    genderButton.textContent = "Avatar: " + (state.gender === "f" ? "Female" : "Male");
+    state.gender=choice==="auto"?profile:choice;
+    setGender(state.gender);
+    for(const id of Object.keys(choices)){
+      choices[id].classList.toggle("on",id===choice);
+      choices[id].setAttribute("aria-pressed",String(id===choice));
+    }
+    quality.textContent=useGPU?"Classic":"Studio";
+    enhanced.hidden=!useGPU;canvas.hidden=useGPU;
     chipButtons.forEach(function (chip) {
       chip.classList.toggle("on", chip.dataset.id === state.focus);
     });
@@ -215,6 +265,14 @@ export function mountAnatomyViewer(container, settings) {
   }
 
   function draw() {
+    const phase=def.phase(state.t).p;
+    if(phase!==state.phase){state.phase=phase;sync()}
+    if(useGPU&&gpu){
+      try {gpu.draw(state,canvas.width,canvas.height,zoom);return}
+      catch(err){console.warn("Studio fallback",err);fallback()}
+    }
+    setGender(state.gender);
+    canvas.style.transform="scale("+zoom+")";
     const started = performance.now();
     const data = frame({
       t: state.t,
@@ -278,11 +336,11 @@ export function mountAnatomyViewer(container, settings) {
     if (last && now - last < 30) return;
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
-    if (degraded) {
+    if (degraded && !useGPU) {
       skip = !skip;
       if (skip) return;
     }
-    const pace = degraded ? 2 : 1;
+    const pace = 1;
     if (state.play) state.t += dt * (state.slow ? 0.5 : 1) * pace;
     if (state.orbit) state.targetYaw += 24 * dt * pace;
     const diff = (((state.targetYaw - state.yaw) % 360) + 540) % 360 - 180;
@@ -340,11 +398,13 @@ export function mountAnatomyViewer(container, settings) {
       sync();
     },
     getView: function () {
-      return { playing: state.play, time: state.t, yaw: state.yaw, pitch: state.pitch, focus: state.focus };
+      return { playing: state.play, time: state.t, yaw: state.yaw, pitch: state.pitch, focus: state.focus,gender:state.gender,choice,zoom,studio:useGPU };
     },
     dispose: function () {
       if (disposed) return;
       disposed = true;
+      enhanced.removeEventListener("webglcontextlost",fallback);
+      if(gpu)gpu.dispose();
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       visibilityObserver.disconnect();

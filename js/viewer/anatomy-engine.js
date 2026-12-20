@@ -21,7 +21,7 @@ function sym(t,h,dt,dh){return [[t,h,dt,dh],[t,(TAU-h)%TAU,dt,dh]]}
 function packs(ts,h,dt,dh){var o=[],i;for(i=0;i<ts.length;i++){o.push([ts[i],h,dt,dh]);o.push([ts[i],(TAU-h)%TAU,dt,dh])}return o}
 /* a muscle: [id, bulge(cm), blobs[[t,theta,dt,dtheta]], fibre lines [[t,theta]...]] ; theta 0 = front, PI = back */
 function mk(R,N,rows,mus,paint){
-  var T={R:R,N:N},nv=(R+1)*N,nc=R*N,i,k,m,b;
+  var T={R:R,N:N,profile:rows,muscles:mus},nv=(R+1)*N,nc=R*N,i,k,m,b;
   T.cs=new Float32Array(N);T.sn=new Float32Array(N);for(k=0;k<N;k++){T.cs[k]=cos(k*TAU/N);T.sn[k]=sin(k*TAU/N)}
   T.ruF=new Float32Array(R+1);T.ruB=new Float32Array(R+1);T.rv=new Float32Array(R+1);
   for(i=0;i<=R;i++){var t=i/R,j=1;while(j<rows.length-1&&t>rows[j][0])j++;var a=rows[j-1],c=rows[j],f=(t-a[0])/((c[0]-a[0])||1);f=f<0?0:f>1?1:f;T.ruF[i]=lp(a[1],c[1],f);T.ruB[i]=lp(a[2],c[2],f);T.rv[i]=lp(a[3],c[3],f)}
@@ -107,7 +107,7 @@ var FOOT=mk(6,12,[[0,3,3.2,3],[.3,4.6,3,4.6],[.7,3.6,3,5],[1,1.6,2,3.4]],[],null
 var HIPJ=sphere(8.8,6,12),HAND=sphere(4.4,8,14),KNEE=sphere(5.6,6,12),ELB=sphere(4.2,5,10),WRI=sphere(2.9,4,8),ANK=sphere(3.4,4,8);
 silOn(TORSO,THIGH,SHIN,UARM,FARM,HEAD,NECK);
 var BAR=mk(1,10,[[0,1.5,1.5,1.5],[1,1.5,1.5,1.5]],[],null),PLATE=mk(1,28,[[0,11.5,11.5,11.5],[1,11.5,11.5,11.5]],[],null),HUB=mk(1,14,[[0,5,5,5],[1,5,5,5]],[],null);
-var LIMBS={};[THIGH,SHIN,UARM,FARM,HIPJ,KNEE,ELB,WRI,ANK].forEach(function(m){LIMBS[m]=1});
+const LIMBS=new Set([THIGH,SHIN,UARM,FARM,HIPJ,KNEE,ELB,WRI,ANK]);
 /* ---------- female muscle-definition variants ---------- */
 var F_TORSO=mk(40,52,[[0,4,5,7],[.08,9,10.5,13],[.17,9.8,11.6,15.6],[.28,9,10,13.4],[.4,9,9.8,13.6],[.55,11.4,11,17],[.7,12.8,11.4,19.8],[.83,12.8,11,22],[.94,10.8,10,23],[.975,8,8,16],[1,.6,.6,.6]],[
  ["lats",2.9,sym(.5,PI-1.05,.2,.55).map(function(b){return b}).concat(sym(.68,PI-1.2,.12,.4)).concat(sym(.34,PI-.65,.12,.3)),bi(fan(.26,PI-.25,.72,PI-1.3,7,.3,.35))],
@@ -152,7 +152,7 @@ var F_FARM=mk(10,20,[[0,4.4,4.4,4.4],[.2,5.2,5.1,5.3],[.6,3.9,3.9,3.9],[1,2.7,2.
  ["fore",1.75,[[.3,.55,.22,.4],[.4,PI-.35,.26,.45],[.34,PI+.7,.2,.3]],fan(.12,.6,.84,.35,3,.16,.1).concat(fan(.1,PI-.4,.8,PI-.15,3,.18,.1)).concat(fan(.14,PI+.75,.78,PI+.4,2,.1,.06))],
  ["fore",-.7,[[.38,1.15,.28,.06],[.38,TAU-1.15,.28,.06]],[]]
 ],tendP(1,1));
-var FEM={TORSO:F_TORSO,THIGH:F_THIGH,SHIN:F_SHIN,UARM:F_UARM,FARM:F_FARM};
+export const FEM=new Map([[TORSO,F_TORSO],[THIGH,F_THIGH],[SHIN,F_SHIN],[UARM,F_UARM],[FARM,F_FARM]]);
 silOn(F_TORSO,F_THIGH,F_SHIN,F_UARM,F_FARM);
 /* ---------- colours ---------- */
 var PAL=[{musc:[196,199,208],tend:[236,237,242],skin:[228,198,178],hair:[74,60,54],eye:[40,34,34],lip:[172,84,88],brow:[70,54,44],bar:[188,193,199],plate:[44,48,54],hub:[150,156,164],rig:[150,156,168],pad:[96,102,116],red:[214,48,42],org:[238,136,48]},
@@ -193,8 +193,8 @@ function frame(st,X){
   ring(96,4,44,st.dark?"rgba(255,255,255,.06)":"rgba(16,60,48,.08)");ring(58,4,44,st.dark?"rgba(255,255,255,.05)":"rgba(16,60,48,.07)");
   [[46,.16],[34,.14],[22,.12]].forEach(function(s){var a=[];for(var q=0;q<30;q++){var t=q/30*TAU;a.push(pj([cos(t)*s[0]*1.25,0,sin(t)*s[0]*.8+10]))}under.push({p:flat(a),c:"rgba(0,0,0,"+(st.dark?s[1]*1.5:s[1])+")"})});
   for(fi=0;fi<pose.length;fi++){
-    var it=pose[fi],Td=it.d,T=(GENDER==="f"&&FEM[Td])||Td,R=T.R,N=T.N,A=it.A,B=it.B,ax=nrm(sub(B,A)),uu=perp(it.u,ax),vv=crs(ax,uu),i,j,musc=it.col==="musc"||it.col==="head";
-    var Ax=A[0],Ay=A[1],Az=A[2],dBx=B[0]-Ax,dBy=B[1]-Ay,dBz=B[2]-Az,uux=uu[0],uuy=uu[1],uuz=uu[2],vvx=vv[0],vvy=vv[1],vvz=vv[2],cs=T.cs,sn=T.sn,radK=(GENDER==="f"&&!FEM[it.d]&&LIMBS[it.d])?.945:1;
+    var it=pose[fi],Td=it.d,T=(GENDER==="f"&&FEM.get(Td))||Td,R=T.R,N=T.N,A=it.A,B=it.B,ax=nrm(sub(B,A)),uu=perp(it.u,ax),vv=crs(ax,uu),i,j,musc=it.col==="musc"||it.col==="head";
+    var Ax=A[0],Ay=A[1],Az=A[2],dBx=B[0]-Ax,dBy=B[1]-Ay,dBz=B[2]-Az,uux=uu[0],uuy=uu[1],uuz=uu[2],vvx=vv[0],vvy=vv[1],vvz=vv[2],cs=T.cs,sn=T.sn,radK=(GENDER==="f"&&!FEM.has(it.d)&&LIMBS.has(it.d))?.945:1;
     for(i=0;i<=R;i++){var t=i/R,Cx=Ax+dBx*t,Cy=Ay+dBy*t,Cz=Az+dBz*t,rF=T.ruF[i],rB=T.ruB[i],rV=T.rv[i];
       for(j=0;j<N;j++){var q=i*N+j,c=cs[j],s2=sn[j],d=T.dr[q],ru=((c>=0?rF:rB)+d)*radK,rv=(rV+d)*radK,wx=Cx+uux*ru*c+vvx*rv*s2,wy=Cy+uuy*ru*c+vvy*rv*s2,wz=Cz+uuz*ru*c+vvz*rv*s2,dx=wx-tx,dy=wy-ty,dz=wz-tz,zz=dx*fx+dy*fy+dz*fz,sc2=F/(D+zz);
         T.VX[q]=wx;T.VY[q]=wy;T.VZ[q]=wz;T.PX[q]=cx+(dx*rx+dy*ry+dz*rz)*sc2;T.PY[q]=cy-(dx*ux+dy*uy+dz*uz)*sc2;T.PZ[q]=zz}}

@@ -1,6 +1,6 @@
 /* GoFit service worker: works offline after the first visit.
    Bump VERSION whenever you upload a new index.html so phones refresh the cache. */
-const VERSION = "gofit-v87";
+const VERSION = "gofit-v89-studio2";
 const CORE = [
   "./",
   "index.html",
@@ -33,6 +33,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith("/studio.html")) return;
 
   // Opening the app: try the network briefly so updates arrive, otherwise use the saved copy.
   if (req.mode === "navigate") {
