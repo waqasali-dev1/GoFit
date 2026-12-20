@@ -97,22 +97,90 @@ var FARM=mk(10,20,[[0,4.4,4.4,4.4],[.2,5.2,5.1,5.3],[.6,3.9,3.9,3.9],[1,2.7,2.7,
 var NECK=mk(4,14,[[0,5,5.2,5],[1,4.6,4.8,4.6]],[],null);
 var HEAD=mk(12,16,(function(){var r=[],i;for(i=0;i<=12;i++){var t=i/12,q=sqrt(Math.max(0,1-Math.pow(2*t-1,2)));r.push([t,8.6*q,9.2*q,7.8*q])}return r})(),[
  ["nose",1.5,[[.45,0,.07,.18]],[]],["ear",.9,sym(.5,P7,.1,.18),[]]
-],function(t,th){var c=cos(th);if(t>.64||(t>.4&&c<-.25))return [2,0];if(Math.abs(t-.54)<.04&&(Math.abs(th-.59)<.06||Math.abs(th-5.69)<.06))return [3,0];return [1,0]});
+],function(t,th){var c=cos(th);
+  if(t>.36&&t<.47&&angd(th,0)<.26)return [4,0];
+  if(t>.64||(t>.4&&c<-.25))return [2,0];
+  if(Math.abs(t-.54)<.04&&(Math.abs(th-.59)<.06||Math.abs(th-5.69)<.06))return [3,0];
+  if(t>.52&&t<.635&&(angd(th,.55)<.18||angd(th,TAU-.55)<.18))return [5,0];
+  return [1,0]});
 var FOOT=mk(6,12,[[0,3,3.2,3],[.3,4.6,3,4.6],[.7,3.6,3,5],[1,1.6,2,3.4]],[],null);
 var HIPJ=sphere(8.8,6,12),HAND=sphere(4.4,8,14),KNEE=sphere(5.6,6,12),ELB=sphere(4.2,5,10),WRI=sphere(2.9,4,8),ANK=sphere(3.4,4,8);
 silOn(TORSO,THIGH,SHIN,UARM,FARM,HEAD,NECK);
 var BAR=mk(1,10,[[0,1.5,1.5,1.5],[1,1.5,1.5,1.5]],[],null),PLATE=mk(1,28,[[0,11.5,11.5,11.5],[1,11.5,11.5,11.5]],[],null),HUB=mk(1,14,[[0,5,5,5],[1,5,5,5]],[],null);
+var LIMBS={};[THIGH,SHIN,UARM,FARM,HIPJ,KNEE,ELB,WRI,ANK].forEach(function(m){LIMBS[m]=1});
+/* ---------- female muscle-definition variants ---------- */
+var F_TORSO=mk(40,52,[[0,4,5,7],[.08,9,10.5,13],[.17,9.8,11.6,15.6],[.28,9,10,13.4],[.4,9,9.8,13.6],[.55,11.4,11,17],[.7,12.8,11.4,19.8],[.83,12.8,11,22],[.94,10.8,10,23],[.975,8,8,16],[1,.6,.6,.6]],[
+ ["lats",2.9,sym(.5,PI-1.05,.2,.55).map(function(b){return b}).concat(sym(.68,PI-1.2,.12,.4)).concat(sym(.34,PI-.65,.12,.3)),bi(fan(.26,PI-.25,.72,PI-1.3,7,.3,.35))],
+ ["trap",2.3,[[.8,PI,.15,.5],[.64,PI,.1,.28],[.9,PI,.05,.4]],fan(.6,PI,.82,PI-.75,5,.1,.3).concat(mir(fan(.6,PI,.82,PI-.75,5,.1,.3))).concat(bi(fan(.83,PI-.08,.85,PI-.85,3,.08,.1)))],
+ ["rhomb",1.1,sym(.74,PI-.32,.06,.2),bi(fan(.8,PI-.1,.7,PI-.62,4,.05,.12))],
+ ["infra",2.0,sym(.8,PI-.8,.07,.26),bi(fan(.77,PI-.55,.84,PI-1,4,.1,.15))],
+ ["teres",1.7,sym(.75,PI-1.02,.05,.17),bi(fan(.74,PI-1.02,.78,PI-1.2,3,.06,.06))],
+ ["erec",2.0,sym(.32,PI-.26,.2,.18),bi(fan(.1,PI-.26,.55,PI-.24,3,.16,.16))],
+ ["spine",-1.3,[[.4,PI,.32,.07]],[]],
+ ["glut",5.3,sym(.14,PI-.5,.075,.4).concat(sym(.22,PI-1.2,.05,.18)),bi(fan(.05,PI-.06,.22,PI-1.0,6,.07,.2)).concat(bi(fan(.16,PI-1.0,.3,PI-1.4,3,.05,.07)))],
+ ["gfold",-1.15,sym(.07,PI-.85,.018,.32),[]],
+ ["utrap",2.5,sym(.94,PI-.5,.05,.55),bi(fan(.9,PI-.2,.97,PI-.7,3,.1,.1))],
+ ["pec",2.8,sym(.74,.6,.075,.34).concat(sym(.82,.32,.04,.16)).concat(sym(.64,.92,.04,.18)),bi(fan(.82,.1,.64,1.02,6,.06,.12)).concat(bi(fan(.86,.12,.76,.46,3,.045,.06)))],
+ ["stern",-1.25,[[.76,0,.12,.035]],[]],
+ ["abs",2.2,packs([.19,.29,.39,.49],.28,.026,.11).concat(sym(.32,1.18,.15,.34)),bi(fan(.15,.28,.53,.28,2,.01,.01)).concat(bi(fan(.52,.95,.16,1.45,6,.1,.08)))],
+ ["abs",-1.8,[[.24,0,.02,.5],[.34,0,.02,.5],[.44,0,.02,.5],[.34,0,.2,.07]],[]],
+ ["serr",1.2,sym(.56,1.18,.03,.07).concat(sym(.62,1.05,.03,.07).concat(sym(.68,.94,.026,.06))).concat(sym(.74,.84,.024,.055)),bi(fan(.52,1.28,.78,.72,4,.025,.02))]
+],null);
+var F_THIGH=mk(16,26,[[0,8.8,9.4,9],[.15,10,10.6,10.2],[.5,9,9.4,9],[.85,6.8,7.2,6.8],[1,5.6,6,5.6]],[
+ ["quad",2.4,[[.4,0,.2,.3],[.46,1.15,.26,.32],[.46,TAU-1.15,.26,.32],[.78,.55,.12,.26],[.78,TAU-.55,.12,.26]],fan(.14,0,.88,0,4,.2,.12).concat(fan(.14,1.2,.9,.95,3,.18,.12)).concat(fan(.14,TAU-1.2,.9,TAU-.95,3,.18,.12)).concat(fan(.58,.5,.92,.35,2,.07,.05)).concat(fan(.58,TAU-.5,.92,TAU-.35,2,.07,.05))],
+ ["qsep",-1.2,[[.46,.48,.32,.14],[.46,TAU-.48,.32,.14]],[]],
+ ["ham",2.1,sym(.4,PI-.62,.15,.22).concat(sym(.48,PI-.08,.2,.14)),bi(fan(.12,PI-.7,.9,PI-.45,3,.12,.08)).concat(bi(fan(.14,PI-.05,.92,PI-.14,2,.07,.05)))],
+ ["hsep",-.6,[[.44,PI,.26,.05]],[]]
+],tendP(0,1));
+var F_SHIN=mk(14,22,[[0,5.8,6.2,5.8],[.25,6,7,6],[.45,5.6,7.6,6.2],[.8,4,4.6,4],[1,3.3,3.5,3.3]],[
+ ["calf",3.3,sym(.3,PI-.5,.14,.24).concat([[.55,PI,.1,.22]]),bi(fan(.14,PI-.55,.72,PI-.25,3,.1,.06)).concat(bi(fan(.14,PI+.55,.72,PI+.25,3,.1,.06)))],
+ ["csep",-1.2,[[.32,PI,.2,.12]],[]],
+ ["tib",1.4,sym(.4,.16,.24,.16),bi(fan(.14,.2,.88,.06,3,.07,.05))]
+],tendP(1,1));
+var F_UARM=mk(12,22,[[0,2.5,2.5,2.5],[.07,7.6,7.8,7.6],[.22,6.6,6.9,6.7],[.5,5.6,5.2,5.2],[1,4,4,4]],[
+ ["adelt",2.7,[[.14,.2,.1,.4],[.2,TAU-.18,.08,.26]],fan(.04,.35,.32,.05,4,.28,.14).concat(fan(.06,TAU-.3,.28,TAU-.05,3,.16,.1))],
+ ["ldelt",2.8,sym(.16,P7,.1,.36),bi(fan(.04,P7,.32,P7+.15,3,.22,.12))],
+ ["rdelt",2.6,[[.16,PI,.1,.5]],fan(.04,PI,.34,PI,4,.4,.16)],
+ ["dsep",-.9,[[.16,.85,.11,.09],[.16,TAU-.85,.11,.09],[.17,PI-.7,.1,.08],[.17,PI+.7,.1,.08]],[]],
+ ["bic",2.4,[[.46,.28,.16,.2],[.58,TAU-.22,.16,.18]],fan(.22,.32,.88,.08,3,.1,.06).concat(fan(.26,TAU-.26,.86,TAU-.06,2,.08,.05))],
+ ["bsep",-1.1,[[.5,0,.24,.1]],[]],
+ ["tric",2.3,[[.42,PI-.5,.15,.2],[.42,PI+.5,.15,.2],[.64,PI,.12,.22]],fan(.2,PI-.5,.86,PI-.12,3,.1,.06).concat(fan(.2,PI+.5,.86,PI+.12,3,.1,.06))],
+ ["tsep",-1.0,[[.46,PI,.22,.1]],[]],
+ ["brach",1.2,sym(.76,.95,.1,.22),bi(fan(.64,.9,.9,1.05,2,.06,.04))]
+],tendP(0,1));
+var F_FARM=mk(10,20,[[0,4.4,4.4,4.4],[.2,5.2,5.1,5.3],[.6,3.9,3.9,3.9],[1,2.7,2.7,2.7]],[
+ ["fore",1.75,[[.3,.55,.22,.4],[.4,PI-.35,.26,.45],[.34,PI+.7,.2,.3]],fan(.12,.6,.84,.35,3,.16,.1).concat(fan(.1,PI-.4,.8,PI-.15,3,.18,.1)).concat(fan(.14,PI+.75,.78,PI+.4,2,.1,.06))],
+ ["fore",-.7,[[.38,1.15,.28,.06],[.38,TAU-1.15,.28,.06]],[]]
+],tendP(1,1));
+var FEM={TORSO:F_TORSO,THIGH:F_THIGH,SHIN:F_SHIN,UARM:F_UARM,FARM:F_FARM};
+silOn(F_TORSO,F_THIGH,F_SHIN,F_UARM,F_FARM);
 /* ---------- colours ---------- */
-var PAL=[{musc:[196,199,208],tend:[236,237,242],skin:[228,198,178],hair:[74,60,54],eye:[40,34,34],bar:[188,193,199],plate:[44,48,54],hub:[150,156,164],rig:[150,156,168],pad:[96,102,116],red:[214,48,42],org:[238,136,48]},
- {musc:[150,156,168],tend:[196,199,208],skin:[200,170,152],hair:[96,82,74],eye:[24,22,22],bar:[170,176,184],plate:[96,102,112],hub:[170,176,184],rig:[112,118,130],pad:[64,70,84],red:[226,58,50],org:[250,150,58]}];
+var PAL=[{musc:[196,199,208],tend:[236,237,242],skin:[228,198,178],hair:[74,60,54],eye:[40,34,34],lip:[172,84,88],brow:[70,54,44],bar:[188,193,199],plate:[44,48,54],hub:[150,156,164],rig:[150,156,168],pad:[96,102,116],red:[214,48,42],org:[238,136,48]},
+ {musc:[150,156,168],tend:[196,199,208],skin:[200,170,152],hair:[96,82,74],eye:[24,22,22],lip:[168,80,84],brow:[60,44,36],bar:[170,176,184],plate:[96,102,112],hub:[170,176,184],rig:[112,118,130],pad:[64,70,84],red:[226,58,50],org:[250,150,58]}];
 var LINE=[{s:"rgba(28,32,44,.55)",n:"rgba(70,74,88,.55)",r:"rgba(112,14,12,.5)",o:"rgba(140,66,8,.45)",r2:"rgba(92,10,10,.85)",o2:"rgba(120,56,6,.8)",g2:"rgba(60,64,78,.5)"},{s:"rgba(6,8,12,.7)",n:"rgba(24,26,34,.45)",r:"rgba(100,10,8,.5)",o:"rgba(120,56,6,.45)",r2:"rgba(86,8,8,.85)",o2:"rgba(110,50,4,.8)"}];
+var GENDER="m";
+function setGender(g){GENDER=g==="f"?"f":"m"}
+function getGender(){return GENDER}
+var PALF=PAL.map(function(P){var Q={};Object.keys(P).forEach(function(k){Q[k]=P[k].slice()});Q.musc=[163,150,166];Q.skin=[226,188,166];Q.hair=[88,68,56];return Q});
 var SC={};function sc(r,g,b){var k=((r>>2)<<12)|((g>>2)<<6)|(b>>2),s=SC[k];if(!s){s=SC[k]="rgb("+(r|0)+","+(g|0)+","+(b|0)+")"}return s}
 /* ---------- draw lists ---------- */
 var MAXI=9000,PTS=new Float32Array(MAXI*8+8192),Z=new Float32Array(MAXI),K=new Uint8Array(MAXI),LW=new Float32Array(MAXI),O=new Int32Array(MAXI),C=new Uint8Array(MAXI),COL=new Array(MAXI),ORD=new Int32Array(MAXI),CNT=new Int32Array(2050);
 function camera(st,X){var yaw=st.yaw*PI/180,pit=st.pitch*PI/180,vw=X&&X.view,tg=vw?vw.tg:[0,80,8],dc=[-cos(yaw)*cos(pit),sin(pit),sin(yaw)*cos(pit)],f=mul(dc,-1),r=nrm(crs(f,[0,1,0])),up=crs(r,f),D=380;
   return {tg:tg,f:f,r:r,up:up,D:D,F:st.H*1.02*D/(vw?vw.span:205),cx:st.W/2,cy:st.H*.5,pos:add(tg,mul(dc,D))}}
 function frame(st,X){
-  var cam=camera(st,X),pal=st.dark?1:0,P=PAL[pal],LN=LINE[pal],ph=X.phase(st.t),u=ph.u,pose=X.pose(u),n=0,pp=0,under=[];
+  var cam=camera(st,X),pal=st.dark?1:0,P=(GENDER==="f"?PALF:PAL)[pal],LN=LINE[pal],ph=X.phase(st.t),u=ph.u,pose=X.pose(u),n=0,pp=0,under=[];
+  var fem=null;
+  if(GENDER==="f"){
+    var ymin=1e9,ymax=-1e9,refY=pose.hip?pose.hip[1]:0;
+    for(var pi2=0;pi2<pose.length;pi2++){var qa=pose[pi2].A,qb=pose[pi2].B;
+      if(qa[1]<ymin)ymin=qa[1];if(qa[1]>ymax)ymax=qa[1];if(qb[1]<ymin)ymin=qb[1];if(qb[1]>ymax)ymax=qb[1]}
+    var bh=Math.max(40,ymax-ymin);if(!pose.hip)refY=(ymin+ymax)*.5;
+    var hipN=(refY-ymin)/bh;
+    fem=function(p){var v=(p[1]-ymin)/bh,
+      sx=1-.065*sst(hipN+.30,hipN+.60,v)+.10*Math.exp(-Math.pow((v-(hipN-.03))/.11,2))-.028*Math.exp(-Math.pow((v-(hipN+.24))/.13,2));
+      return [p[0]*sx,ymin+(p[1]-ymin)*.985,p[2]]};
+    for(var pi3=0;pi3<pose.length;pi3++){var itf=pose[pi3];itf.A=fem(itf.A);itf.B=fem(itf.B)}
+  }
   var actR=.66+.34*u,actO=.55+.3*u,foc=null,fi,k;
   if(st.focus&&X.group[st.focus]){foc={};X.group[st.focus].forEach(function(id){foc[mid(id)]=1})}
   var inten=[],role=[];Object.keys(X.role).forEach(function(id){var q=mid(id),rr=X.role[id],m=rr?actO:actR;if(foc)m=foc[q]?1.25:m*.28;inten[q]=m;role[q]=rr});
@@ -125,10 +193,10 @@ function frame(st,X){
   ring(96,4,44,st.dark?"rgba(255,255,255,.06)":"rgba(16,60,48,.08)");ring(58,4,44,st.dark?"rgba(255,255,255,.05)":"rgba(16,60,48,.07)");
   [[46,.16],[34,.14],[22,.12]].forEach(function(s){var a=[];for(var q=0;q<30;q++){var t=q/30*TAU;a.push(pj([cos(t)*s[0]*1.25,0,sin(t)*s[0]*.8+10]))}under.push({p:flat(a),c:"rgba(0,0,0,"+(st.dark?s[1]*1.5:s[1])+")"})});
   for(fi=0;fi<pose.length;fi++){
-    var it=pose[fi],T=it.d,R=T.R,N=T.N,A=it.A,B=it.B,ax=nrm(sub(B,A)),uu=perp(it.u,ax),vv=crs(ax,uu),i,j,musc=it.col==="musc"||it.col==="head";
-    var Ax=A[0],Ay=A[1],Az=A[2],dBx=B[0]-Ax,dBy=B[1]-Ay,dBz=B[2]-Az,uux=uu[0],uuy=uu[1],uuz=uu[2],vvx=vv[0],vvy=vv[1],vvz=vv[2],cs=T.cs,sn=T.sn;
+    var it=pose[fi],Td=it.d,T=(GENDER==="f"&&FEM[Td])||Td,R=T.R,N=T.N,A=it.A,B=it.B,ax=nrm(sub(B,A)),uu=perp(it.u,ax),vv=crs(ax,uu),i,j,musc=it.col==="musc"||it.col==="head";
+    var Ax=A[0],Ay=A[1],Az=A[2],dBx=B[0]-Ax,dBy=B[1]-Ay,dBz=B[2]-Az,uux=uu[0],uuy=uu[1],uuz=uu[2],vvx=vv[0],vvy=vv[1],vvz=vv[2],cs=T.cs,sn=T.sn,radK=(GENDER==="f"&&!FEM[it.d]&&LIMBS[it.d])?.945:1;
     for(i=0;i<=R;i++){var t=i/R,Cx=Ax+dBx*t,Cy=Ay+dBy*t,Cz=Az+dBz*t,rF=T.ruF[i],rB=T.ruB[i],rV=T.rv[i];
-      for(j=0;j<N;j++){var q=i*N+j,c=cs[j],s2=sn[j],d=T.dr[q],ru=(c>=0?rF:rB)+d,rv=rV+d,wx=Cx+uux*ru*c+vvx*rv*s2,wy=Cy+uuy*ru*c+vvy*rv*s2,wz=Cz+uuz*ru*c+vvz*rv*s2,dx=wx-tx,dy=wy-ty,dz=wz-tz,zz=dx*fx+dy*fy+dz*fz,sc2=F/(D+zz);
+      for(j=0;j<N;j++){var q=i*N+j,c=cs[j],s2=sn[j],d=T.dr[q],ru=((c>=0?rF:rB)+d)*radK,rv=(rV+d)*radK,wx=Cx+uux*ru*c+vvx*rv*s2,wy=Cy+uuy*ru*c+vvy*rv*s2,wz=Cz+uuz*ru*c+vvz*rv*s2,dx=wx-tx,dy=wy-ty,dz=wz-tz,zz=dx*fx+dy*fy+dz*fz,sc2=F/(D+zz);
         T.VX[q]=wx;T.VY[q]=wy;T.VZ[q]=wz;T.PX[q]=cx+(dx*rx+dy*ry+dz*rz)*sc2;T.PY[q]=cy-(dx*ux+dy*uy+dz*uz)*sc2;T.PZ[q]=zz}}
     var base=P[it.col==="head"?"musc":it.col],NX=T.NX,NY=T.NY,NZ=T.NZ,VX=T.VX,VY=T.VY,VZ=T.VZ,PX=T.PX,PY=T.PY;
     NX.fill(0);NY.fill(0);NZ.fill(0);
@@ -150,6 +218,7 @@ function frame(st,X){
       var r0=base[0],g0=base[1],b0=base[2],gro=1;
       if(musc){var pk=T.pt[cell2],mc=T.cid[cell2];
         if(pk===1){r0=P.skin[0];g0=P.skin[1];b0=P.skin[2]}else if(pk===2){r0=P.hair[0];g0=P.hair[1];b0=P.hair[2]}else if(pk===3){r0=P.eye[0];g0=P.eye[1];b0=P.eye[2]}
+        else if(pk===4){r0=P.lip[0];g0=P.lip[1];b0=P.lip[2]}else if(pk===5){r0=P.brow[0];g0=P.brow[1];b0=P.brow[2]}
         else{var tw=T.tw[cell2];if(tw>0){var te=P.tend;r0+=(te[0]-r0)*tw;g0+=(te[1]-g0)*tw;b0+=(te[2]-b0)*tw}
           if(mc){var rl=role[mc];if(rl!==undefined){var m=sst(.22,.6,T.cw[cell2])*inten[mc],cc=rl?P.org:P.red;m=m>1?1:m;r0+=(cc[0]-r0)*m;g0+=(cc[1]-g0)*m;b0+=(cc[2]-b0)*m}
             else{var v=1+((mc%3)-1)*.02;r0*=v;g0*=v;b0*=v}}
@@ -178,8 +247,8 @@ function frame(st,X){
   for(q3=1;q3<=NB;q3++)CNT[q3]+=CNT[q3-1];
   for(q3=0;q3<n;q3++){var bk3=NB-1-floor((Z[q3]-zmin)/span*(NB-1));ORD[CNT[bk3]++]=q3}
   if(st.path){var pc=st.dark?"rgba(196,245,69,.9)":"rgba(10,140,112,.9)",pa;
-    X.path.forEach(function(L2,pi){var o3=pp,m3;for(m3=0;m3<L2.length;m3++){var q4=pj(L2[m3]);PTS[o3+m3*2]=q4[0];PTS[o3+m3*2+1]=q4[1]}
+    X.path.forEach(function(L2,pi){var o3=pp,m3;for(m3=0;m3<L2.length;m3++){var q4=pj(fem?fem(L2[m3]):L2[m3]);PTS[o3+m3*2]=q4[0];PTS[o3+m3*2+1]=q4[1]}
       Z[n]=-9999;K[n]=1;LW[n]=2.6;O[n]=o3;C[n]=L2.length;COL[n]=pc;pp+=L2.length*2;ORD[n]=n;n++})}
   return {n:n,ord:ORD,pts:PTS,off:O,cnt:C,kind:K,lw:LW,col:COL,under:under,phase:ph.p,u:u};
 }
-export { mk, PI, TAU, sqrt, cos, sin, add, sub, mul, lv, ease, ik, frame, TORSO, THIGH, SHIN, UARM, FARM, NECK, HEAD, FOOT, HIPJ, HAND, KNEE, ELB, WRI, ANK, BAR, PLATE, HUB };
+export { mk, PI, TAU, sqrt, cos, sin, add, sub, mul, lv, ease, ik, frame, setGender, getGender, TORSO, THIGH, SHIN, UARM, FARM, NECK, HEAD, FOOT, HIPJ, HAND, KNEE, ELB, WRI, ANK, BAR, PLATE, HUB };

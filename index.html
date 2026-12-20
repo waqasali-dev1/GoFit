@@ -674,6 +674,8 @@ var live=$("demo3d");
 if(token!==trainDemoToken||!live||live.dataset.demo!==key||(live.dataset.name||"")!==name)return;
 var spec=mod.exerciseDemo(key,name);
 if(!spec){live.textContent="This 3D demo is not ready yet.";return}
+var dg="m";try{var gv=localStorage.getItem("gofit_demo_gender");dg=gv==="f"||gv==="m"?gv:((S.p&&S.p.sex==="f")?"f":"m")}catch(e){dg=(S.p&&S.p.sex==="f")?"f":"m"}
+mod.setGender(dg);
 trainDemo=mod.mountExerciseViewer(live,spec);
 }).catch(function(){var live=$("demo3d");if(token===trainDemoToken&&live)live.textContent="The 3D demo could not be loaded."});
 }

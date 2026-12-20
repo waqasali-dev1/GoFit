@@ -1,4 +1,4 @@
-import { frame } from "./anatomy-engine.js";
+import { frame, setGender, getGender } from "./anatomy-engine.js";
 
 const STYLE_ID = "anatomy-viewer-style";
 const VIEWS = { side: 0, three: -38, back: -90, front: 90 };
@@ -78,7 +78,8 @@ export function mountAnatomyViewer(container, settings) {
     path: true,
     orbit: false,
     focus: null,
-    phase: -1
+    phase: -1,
+    gender: getGender()
   };
 
   container.replaceChildren();
@@ -134,7 +135,13 @@ export function mountAnatomyViewer(container, settings) {
     state.path = !state.path;
     sync();
   });
-  [playButton, restartButton, slowButton, pathButton].forEach(function (node) { controlRow.appendChild(node); });
+  const genderButton = button("", function () {
+    state.gender = state.gender === "f" ? "m" : "f";
+    setGender(state.gender);
+    try { localStorage.setItem("gofit_demo_gender", state.gender); } catch (error) { return; }
+    sync();
+  });
+  [playButton, restartButton, slowButton, pathButton, genderButton].forEach(function (node) { controlRow.appendChild(node); });
 
   const legend = el("div", "av-legend");
   const title = el("h4", "", "Muscles worked ");
@@ -181,6 +188,7 @@ export function mountAnatomyViewer(container, settings) {
     slowButton.textContent = state.slow ? "Normal speed" : "Slow motion";
     slowButton.className = state.slow ? "on" : "";
     pathButton.textContent = state.path ? "Hide path" : "Show path";
+    genderButton.textContent = "Avatar: " + (state.gender === "f" ? "Female" : "Male");
     chipButtons.forEach(function (chip) {
       chip.classList.toggle("on", chip.dataset.id === state.focus);
     });

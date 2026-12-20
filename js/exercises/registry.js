@@ -93,3 +93,4 @@ export function exerciseDemo(anim, name) {
 export function mountExerciseViewer(container, spec) {
   return mountAnatomyViewer(container, spec);
 }
+export { setGender, getGender } from "../viewer/anatomy-engine.js";
