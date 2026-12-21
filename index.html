@@ -251,7 +251,7 @@ body:has(#gload:not([hidden])){overflow:hidden}
 #gload-retry{margin-top:20px;background:#ff791c;border:0;color:#171009;border-radius:14px;padding:12px 22px;font:inherit;font-weight:750;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#gload-track:not([aria-valuenow]) #gload-fill{animation:none;width:100%;background:#674733}#gload img{display:none}#gload .load-box:before{content:"GoFit Gym";font-size:32px;font-weight:900;font-style:italic}}
 </style>
-<link rel="stylesheet" href="js/coach.css?v=1">
+<link rel="stylesheet" href="js/coach.css?v=92">
 </head><body class="quiz">
 <div id="gload">
   <div class="load-box">
@@ -666,6 +666,7 @@ restoreOpen();
 draw();
 goTab(S.tab||"home");
 nd();
+document.dispatchEvent(new Event("gofit-app-ready"));
 }
 function liftUnit(){return S.p&&S.p.u==="i"?"i":"m"}
 function unitWord(){return liftUnit()==="i"?"lb":"kg"}
@@ -1905,5 +1906,19 @@ function maybeTut(){
   pop.addEventListener("click",function(e){if(e.target===pop)close()});
 })();
 </script>
-<script src="js/coach.js?v=1"></script>
+<script>
+if(new URLSearchParams(location.search).get('coach')==='check'){
+ const panel=document.createElement('aside');
+ panel.style.cssText='position:fixed;top:max(10px,env(safe-area-inset-top));left:4%;width:92%;max-width:430px;z-index:2147483647;background:#191a20;color:white;border:2px solid #ff7416;border-radius:15px;padding:14px;font:14px/1.45 system-ui;box-sizing:border-box';
+ const line=document.createElement('div');
+ panel.append(line);
+ for(const [title,action] of [['Retry',()=>location.reload()],['Close',()=>panel.remove()]]){
+ const b=document.createElement('button');b.type='button';b.textContent=title;b.style.cssText='padding:8px 15px;margin:8px 8px 0 0;border:0;border-radius:8px;background:#ff842b;color:#181818;width:auto';b.onclick=action;panel.append(b)
+ }
+ document.body.append(panel);
+ document.addEventListener('coach-state',e=>{line.textContent='GoFit AI v92 • '+e.detail});
+ line.textContent='GoFit AI v92 • Waiting for js/coach.js. If this stays here, check that file in the Pages deployment.';
+}
+</script>
+<script src="js/coach.js?v=92"></script>
 </body></html>

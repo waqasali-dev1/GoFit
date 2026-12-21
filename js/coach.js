@@ -120,9 +120,28 @@
     bar($("viewh"));
     bar($("viewm"));
   }
+  const report = (msg) =>
+    document.dispatchEvent(new CustomEvent("coach-state", { detail: msg }));
+  const issues = {
+    pilot:
+      "Access denied. Check GOFIT_TESTERS against this account’s Supabase Auth user UUID.",
+    disabled:
+      "Check GOFIT_ENABLED=true and GEMINI_API_KEY in Edge Function secrets.",
+    unavailable:
+      "Function unavailable. Check gofit_ai_gate, the migration and function logs.",
+    timezone: "Database rejected the device time zone.",
+    invalid: "Status request rejected. Check the function version.",
+    auth: "Session mismatch. Sign in again with your tester account.",
+    401: "401. Check login, JWT verification and Supabase project.",
+    403: "403. Check GOFIT_ORIGINS and access settings.",
+    404: "404. Deploy the function as gofit-ai in this project.",
+    503: "503. Check the Edge Function startup logs.",
+    timeout: "Status check timed out. Retry after checking the function logs.",
+  };
+  report("Script loaded. Waiting for your signed-in dashboard.");
   async function api(body) {
     const session = (await window.sb.auth.getSession()).data.session;
-    if (!active() || session?.user.id !== owner) throw Error();
+    if (!active() || session?.user.id !== owner) throw Error("auth");
     const { data, error } = await window.sb.functions.invoke("gofit-ai", {
       body: {
         id: crypto.randomUUID(),
@@ -131,12 +150,20 @@
       },
       headers: { Authorization: "Bearer " + session.access_token },
     });
-    if (error || !data) throw Error();
+    if (error || !data)
+      throw Error(String(error?.context?.status || "network"));
     return data;
   }
+  let checking = false,
+    retries = 0;
   async function enable() {
     if (!sbUser || S.uid !== sbUser.id || $("app").hidden) {
-      if (owner) reset();
+      if (owner) {
+        reset();
+        checking = false;
+        retries = 0;
+      }
+      report("Script loaded. Sign in and finish setup to open your dashboard.");
       return;
     }
     if (owner === sbUser.id) {
@@ -145,15 +172,52 @@
     }
     reset();
     owner = sbUser.id;
-    let version = epoch;
+    checking = true;
+    const version = epoch;
+    report("Contacting gofit-ai…");
+    let timer;
     try {
-      const r = await api({ op: "status" });
-      if (version === epoch && active() && !r.error) {
-        q = r;
-        paint();
+      const r = await Promise.race([
+        api({ op: "status" }),
+        new Promise((_, deny) => {
+          timer = setTimeout(() => deny(Error("timeout")), 15000);
+        }),
+      ]);
+      if (version !== epoch || !active()) return;
+      if (r.error) throw Error(r.error);
+      if (!Number.isInteger(r.scan) || !Number.isInteger(r.chat) || !r.reset)
+        throw Error("invalid");
+      q = r;
+      paint();
+      retries = 0;
+      report(
+        "Ready. Open Home or Meals. " +
+          r.chat +
+          " messages and " +
+          r.scan +
+          " scans left." +
+          (!r.available ? " Shared quota exhausted." : ""),
+      );
+    } catch (e) {
+      if (version !== epoch) return;
+      const code = e.message;
+      report(
+        issues[code] ||
+          "Status check failed. Check the gofit-ai invocation log, browser network and CORS.",
+      );
+      if (
+        ["network", "timeout", "502", "503", "504", "auth"].includes(code) &&
+        retries < 1
+      ) {
+        retries++;
+        owner = "";
+        setTimeout(() => {
+          if (version === epoch) enable();
+        }, 2500);
       }
-    } catch {
-      if (version === epoch) owner = "";
+    } finally {
+      clearTimeout(timer);
+      if (version === epoch) checking = false;
     }
   }
   new MutationObserver(enable).observe($("app"), {
@@ -161,7 +225,18 @@
     attributeFilter: ["hidden"],
   });
   new MutationObserver(paint).observe($("viewh"), { childList: true });
-  window.addEventListener("online", enable);
+  document.addEventListener("gofit-app-ready", () => queueMicrotask(enable));
+  function reconnect() {
+    if (!q && !checking && !$("app").hidden) {
+      owner = "";
+      retries = 0;
+      enable();
+    }
+  }
+  window.addEventListener("online", reconnect);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) reconnect();
+  });
   enable();
   function open(m) {
     if (!active()) return;
