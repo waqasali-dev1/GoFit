@@ -208,7 +208,7 @@ body:has(#gfCoach[open]) {
 .gfFab {
   position: fixed;
   right: max(16px, calc(50% - 544px + 16px));
-  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(102px + env(safe-area-inset-bottom, 0px));
   z-index: 35;
   width: 56px;
   height: 56px;
@@ -220,7 +220,8 @@ body:has(#gfCoach[open]) {
   font-size: 24px;
   font-weight: 900;
   line-height: 1;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
   display: flex;
   align-items: center;
   justify-content: center;

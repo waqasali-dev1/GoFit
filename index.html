@@ -251,7 +251,7 @@ body:has(#gload:not([hidden])){overflow:hidden}
 #gload-retry{margin-top:20px;background:#ff791c;border:0;color:#171009;border-radius:14px;padding:12px 22px;font:inherit;font-weight:750;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#gload-track:not([aria-valuenow]) #gload-fill{animation:none;width:100%;background:#674733}#gload img{display:none}#gload .load-box:before{content:"GoFit Gym";font-size:32px;font-weight:900;font-style:italic}}
 </style>
-<link rel="stylesheet" href="js/coach.css?v=93">
+<link rel="stylesheet" href="js/coach.css?v=94">
 </head><body class="quiz">
 <div id="gload">
   <div class="load-box">
@@ -1916,9 +1916,9 @@ if(new URLSearchParams(location.search).get('coach')==='check'){
  const b=document.createElement('button');b.type='button';b.textContent=title;b.style.cssText='padding:8px 15px;margin:8px 8px 0 0;border:0;border-radius:8px;background:#ff842b;color:#181818;width:auto';b.onclick=action;panel.append(b)
  }
  document.body.append(panel);
- document.addEventListener('coach-state',e=>{line.textContent='GoFit AI v93 • '+e.detail});
- line.textContent='GoFit AI v93 • Waiting for js/coach.js. If this stays here, check that file in the Pages deployment.';
+ document.addEventListener('coach-state',e=>{line.textContent='GoFit AI v94 • '+e.detail});
+ line.textContent='GoFit AI v94 • Waiting for js/coach.js. If this stays here, check that file in the Pages deployment.';
 }
 </script>
-<script src="js/coach.js?v=93"></script>
+<script src="js/coach.js?v=94"></script>
 </body></html>

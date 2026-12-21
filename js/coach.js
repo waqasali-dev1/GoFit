@@ -65,7 +65,52 @@
   fab.setAttribute("aria-label", "GoFit Coach");
   fab.title = "GoFit Coach";
   fab.hidden = true;
-  fab.onclick = () => open("chat");
+  // Tap opens Coach; drag repositions the button and remembers the spot.
+  let fabPos = null;
+  try {
+    fabPos = JSON.parse(localStorage.getItem("gofit-fab-pos") || "null");
+  } catch (e) {}
+  if (fabPos && isFinite(fabPos.x) && isFinite(fabPos.y)) {
+    fab.style.right = "auto";
+    fab.style.bottom = "auto";
+    fab.style.left = Math.max(8, fabPos.x) + "px";
+    fab.style.top = Math.max(8, fabPos.y) + "px";
+  }
+  let fabDrag = null;
+  fab.addEventListener("pointerdown", (e) => {
+    fabDrag = { x: e.clientX, y: e.clientY, l: fab.offsetLeft, t: fab.offsetTop, moved: false };
+    try {
+      fab.setPointerCapture(e.pointerId);
+    } catch (err) {}
+  });
+  fab.addEventListener("pointermove", (e) => {
+    if (!fabDrag) return;
+    const dx = e.clientX - fabDrag.x,
+      dy = e.clientY - fabDrag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) fabDrag.moved = true;
+    if (!fabDrag.moved) return;
+    fab.style.right = "auto";
+    fab.style.bottom = "auto";
+    fab.style.left =
+      Math.min(Math.max(8, fabDrag.l + dx), innerWidth - 64) + "px";
+    fab.style.top =
+      Math.min(Math.max(8, fabDrag.t + dy), innerHeight - 64) + "px";
+  });
+  fab.addEventListener("pointerup", () => {
+    if (!fabDrag) return;
+    if (fabDrag.moved) {
+      try {
+        localStorage.setItem(
+          "gofit-fab-pos",
+          JSON.stringify({ x: fab.offsetLeft, y: fab.offsetTop }),
+        );
+      } catch (err) {}
+    } else open("chat");
+    fabDrag = null;
+  });
+  fab.addEventListener("pointercancel", () => {
+    fabDrag = null;
+  });
   words.push(
     "Last 7 days|آخر 7 أيام|گزشتہ 7 دن|Pichhle 7 din",
     "Recovery|التعافي|ریکوری|Recovery",
