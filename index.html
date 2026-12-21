@@ -251,6 +251,7 @@ body:has(#gload:not([hidden])){overflow:hidden}
 #gload-retry{margin-top:20px;background:#ff791c;border:0;color:#171009;border-radius:14px;padding:12px 22px;font:inherit;font-weight:750;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#gload-track:not([aria-valuenow]) #gload-fill{animation:none;width:100%;background:#674733}#gload img{display:none}#gload .load-box:before{content:"GoFit Gym";font-size:32px;font-weight:900;font-style:italic}}
 </style>
+<link rel="stylesheet" href="js/coach.css?v=1">
 </head><body class="quiz">
 <div id="gload">
   <div class="load-box">
@@ -1728,7 +1729,7 @@ function go(){if(window.sb)startGoFit().catch(loadFailed)}
 if(window.sb)go();
 else window.addEventListener("sb-ready",go);
 
-document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible"||!sbUser||enterFlight||!$("gload").hidden)return;var el=document.activeElement;if(el&&(el.tagName==="INPUT"||el.tagName==="TEXTAREA"))return;cloud(function(){return refreshFromCloud()})});
+document.addEventListener("visibilitychange",function(){if(document.getElementById("gfCoach")?.open)return;if(document.visibilityState!=="visible"||!sbUser||enterFlight||!$("gload").hidden)return;var el=document.activeElement;if(el&&(el.tagName==="INPUT"||el.tagName==="TEXTAREA"))return;cloud(function(){return refreshFromCloud()})});
 }
 th();
 tick();
@@ -1770,7 +1771,7 @@ if(!sx)return;
 var p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;sx=0;
 if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5||Date.now()-st>800)return;
 var ap=$("app");if(!ap||ap.hidden)return;
-if(O||trainDemo)return;
+if(O||trainDemo||document.getElementById("gfCoach")?.open)return;
 if(anim)return;
 var i=TABS.indexOf(S.tab||"home"),n=i+(dx<0?1:-1);
 if(n<0||n>=TABS.length)return;
@@ -1904,4 +1905,5 @@ function maybeTut(){
   pop.addEventListener("click",function(e){if(e.target===pop)close()});
 })();
 </script>
+<script src="js/coach.js?v=1"></script>
 </body></html>

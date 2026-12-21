@@ -1,0 +1,207 @@
+.gfBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  flex-wrap: wrap;
+}
+.gfBar button,
+#gfCoach button {
+  border: 0;
+  background: #292b31;
+  color: #fff;
+  padding: 12px 15px;
+  border-radius: 16px;
+  font: bold 14px/1.3 system-ui;
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  margin: 0;
+}
+.gfBar button:first-child,
+#gfCoach .hot {
+  background: #ff751a;
+  color: #211306;
+}
+.gfBar button {
+  flex: auto;
+}
+#gfCoach {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #36363b;
+  border-radius: 26px;
+  color: #fff;
+  background: #111216;
+  width: min(95vw, 500px);
+  max-width: none;
+  height: min(88vh, 840px);
+  height: min(89dvh, 840px);
+  max-height: 94%;
+  color-scheme: dark;
+  font: 15px/1.48 system-ui;
+  box-shadow: 0 24px 90px #0008;
+  overflow: hidden;
+}
+#gfCoach[open] {
+  display: flex;
+  flex-direction: column;
+}
+#gfCoach::backdrop {
+  background: #07080bbf;
+  backdrop-filter: blur(4px);
+}
+body:has(#gfCoach[open]) {
+  overflow: hidden;
+}
+#gfCoach * {
+  box-sizing: border-box;
+}
+#gfCoach header,
+#gfCoach footer {
+  padding: 14px 16px;
+  background: #191a1f;
+}
+#gfCoach header {
+  background:
+    radial-gradient(ellipse at top left, #603216, transparent 70%), #1a1b20;
+}
+#gfCoach .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#gfCoach .title {
+  font: bold 19px system-ui;
+  flex: auto;
+  color: #ff953e;
+}
+#gfCoach .scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 15px;
+  overscroll-behavior: contain;
+}
+#gfCoach .cardAI {
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: 20px;
+  background: #21232a;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#gfCoach .mine {
+  background: #512c14;
+  margin-inline-start: 12%;
+}
+#gfCoach .cardAI button {
+  background: #363940;
+}
+#gfCoach small {
+  color: #d2d3dd;
+  font-size: 13px;
+  display: block;
+  margin: 5px 0;
+}
+#gfCoach strong {
+  color: #ff963e;
+  font-size: 17px;
+  display: block;
+  margin: 3px 0 8px;
+}
+#gfCoach button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+#gfCoach input,
+#gfCoach textarea,
+#gfCoach select {
+  padding: 10px;
+  font: 16px system-ui;
+  background: #121318;
+  border: 1px solid #464851;
+  color: white;
+  border-radius: 12px;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  display: block;
+  height: auto;
+  outline-offset: 1px;
+}
+#gfCoach textarea {
+  resize: none;
+  flex: 1;
+}
+#gfCoach select {
+  width: auto;
+  max-width: 100%;
+}
+#gfCoach input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  display: inline-block;
+  vertical-align: middle;
+  accent-color: #ff7317;
+}
+#gfCoach label {
+  display: block;
+  font-size: 13px;
+  color: #ddd;
+  flex: 1;
+  min-width: 0;
+  letter-spacing: normal;
+  text-transform: none;
+  margin: 6px 0;
+}
+#gfCoach .numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+#gfCoach .numbers input {
+  padding: 8px 4px;
+}
+#gfCoach img {
+  width: 100%;
+  height: 190px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #090a0c;
+  margin: 8px 0;
+}
+#gfCoach .msg {
+  color: #ffc89b;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#gfCoach a {
+  color: #ffa45e;
+}
+#gfCoach .sum {
+  font-weight: bold;
+  font-size: 14px;
+  padding-bottom: 8px;
+}
+#gfCoach .lite {
+  color: #ffb781;
+  background: transparent;
+  padding: 5px;
+}
+@media (max-height: 580px) {
+  #gfCoach header,
+  #gfCoach footer {
+    padding: 5px 10px;
+  }
+  #gfCoach header small {
+    display: none;
+  }
+}
