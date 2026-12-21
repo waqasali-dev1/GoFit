@@ -205,3 +205,36 @@ body:has(#gfCoach[open]) {
     display: none;
   }
 }
+.gfFab {
+  position: fixed;
+  right: max(16px, calc(50% - 544px + 16px));
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  z-index: 35;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: linear-gradient(135deg, #ff9a4d, #ff5e00);
+  color: #211306;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 26px #ff6a0033, 0 3px 10px #0007;
+  transition: transform 0.12s ease;
+}
+.gfFab[hidden] {
+  display: none;
+}
+.gfFab:active {
+  transform: scale(0.92);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gfFab {
+    transition: none;
+  }
+}

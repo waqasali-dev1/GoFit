@@ -60,6 +60,12 @@
   const dialog = el("dialog", document.body);
   dialog.id = "gfCoach";
   dialog.setAttribute("aria-label", "GoFit Coach");
+  const fab = el("button", document.body, "gfFab", "✦");
+  fab.type = "button";
+  fab.setAttribute("aria-label", "GoFit Coach");
+  fab.title = "GoFit Coach";
+  fab.hidden = true;
+  fab.onclick = () => open("chat");
   words.push(
     "Last 7 days|آخر 7 أيام|گزشتہ 7 دن|Pichhle 7 din",
     "Recovery|التعافي|ریکوری|Recovery",
@@ -103,6 +109,7 @@
     info = draftText = "";
     consent = busy = false;
     clearScan();
+    fab.hidden = true;
     dialog.close();
     dialog.replaceChildren();
     document.querySelectorAll(".gfBar").forEach((n) => n.remove());
@@ -116,6 +123,7 @@
     if (anchor) anchor.after(row);
   }
   function paint() {
+    fab.hidden = !(active() && q);
     if (!active() || !q) return;
     bar($("viewh"));
     bar($("viewm"));
