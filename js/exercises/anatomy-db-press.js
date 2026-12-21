@@ -12,7 +12,11 @@ const BACK_PAD = mk(1, 18, [[0, 3.5, 3.5, 15], [1, 3.5, 3.5, 15]], [], null);
 const POST = mk(1, 10, [[0, 2.2, 2.2, 2.2], [1, 2.2, 2.2, 2.2]], [], null);
 const DB_HEAD = mk(1, 14, [[0, 6.5, 6.5, 6.5], [1, 6.5, 6.5, 6.5]], [], null);
 
-const HAND_LOW = [39, SC[1] + 16, SC[2] + 27];
+// At the bottom the forearm is vertical. Solve the outward reach
+// from the upper arm length, elbow drop and small forward offset.
+const FORWARD = 7, DROP = 26 - 16;
+const OUT = Math.sqrt(30 ** 2 - DROP ** 2 - FORWARD ** 2);
+const HAND_LOW = [22 + OUT, SC[1] + 16, SC[2] + FORWARD];
 const HAND_TOP = [24, SC[1] + 54.5, SC[2] + 5];
 
 function pressPhase(t) {
@@ -35,13 +39,17 @@ function pressPose(u) {
   T(NECK, add(NB, mul(hd, -2)), add(NB, mul(hd, 7)), UT);
   T(HEAD, add(NB, mul(hd, 5)), add(NB, mul(hd, 25)), hu, "head");
   const g = lv(HAND_LOW, HAND_TOP, u);
+  // Stay wide through the lower range and converge toward the original top.
+  g[0] = HAND_LOW[0] + (HAND_TOP[0] - HAND_LOW[0]) * u ** 3.4;
   o.E = [];
   o.grips = [];
   for (let i = 0; i < 2; i++) {
     const s = sg[i];
     const S = add(SC, [s * 22, 0, 0]);
     const W = [s * g[0], g[1], g[2]];
-    const r = ik(S, W, 30, 26, [s * 0.8, -0.8, 0.3]);
+    const pole = lv([s * .8, -.8 * DROP / OUT, .8 * FORWARD / OUT],
+                    [s * .8, -.8, .3], u * u);
+    const r = ik(S, W, 30, 26, pole);
     o.E[i] = r.E;
     o.grips[i] = W;
     T(UARM, S, r.E, mul(r.pole, -1));

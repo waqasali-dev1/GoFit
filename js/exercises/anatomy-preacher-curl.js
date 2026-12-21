@@ -1,12 +1,20 @@
 import { mk, PI, cos, sin, sqrt, add, mul, ease, ik, TORSO, THIGH, SHIN, FARM, UARM, NECK, HEAD, FOOT, HIPJ, HAND, KNEE, ELB, WRI, ANK, BAR, PLATE, HUB } from "../viewer/anatomy-engine.js";
 
 const CYCLE = 5.2;
-const LEAN = 2 * PI / 180;
+const LEAN = 25 * PI / 180;
 const A = [0, cos(LEAN), sin(LEAN)];
 const UT = [0, -sin(LEAN), cos(LEAN)];
 const P = [0, 54, -6];
 const SC = add(P, mul(A, 44));
-const PAD = mk(1, 14, [[0, 3, 3, 10], [1, 3, 3, 10]], [], null);
+// Single upholstered pad and recessed backplate. Local X is pad normal.
+function cushion(thickness, width) {
+  const part = mk(20, 48, [[0, thickness*.76, thickness*.76, width-1],
+    [.05, thickness, thickness, width],[.95, thickness, thickness, width],
+    [1, thickness*.76, thickness*.76, width-1]], [], null);
+  part.roundedPad = true;
+  return part;
+}
+const PAD = cushion(3.3, 30), SHELL = cushion(1.1, 29);
 const SEAT = mk(1, 18, [[0, 4, 4, 14], [1, 4, 4, 14]], [], null);
 const POST = mk(1, 10, [[0, 2.2, 2.2, 2.2], [1, 2.2, 2.2, 2.2]], [], null);
 
@@ -37,14 +45,18 @@ function curlPose(u) {
   T(NECK, add(NB, mul(A, -2)), add(NB, mul(A, 7)), UT);
   T(HEAD, add(NB, mul(A, 5)), add(NB, mul(A, 25)), UT, "head");
   const grips = [];
-  const arms = [];
+  // Rigid change of station angle, preserving original curl angles and timing.
+  const tilt = 2 * PI / 180 - LEAN;
+  const orient = ([x,y,z]) => [x, y*cos(tilt)-z*sin(tilt), y*sin(tilt)+z*cos(tilt)];
+  const slope = unit(orient([0,-.85,.45]));
+  const normal = [0,slope[2],-slope[1]];
   for (let i = 0; i < 2; i++) {
     const s = sg[i];
     const S = add(SC, [s * 22, 0, 0]);
-    const d = unit([-s * 0.18, -0.85, 0.45]);
+    const d = unit(orient([-s * 0.18, -0.85, 0.45]));
     const E = add(S, mul(d, 30));
-    arms.push({ s: s, S: S, d: d, E: E });
-    const f = unit([-s * 0.2, -cos(theta), sin(theta)]);
+
+    const f = unit(orient([-s * 0.2, -cos(theta), sin(theta)]));
     const W = add(E, mul(f, 26));
     const n = unit(cross(f, [0, 1, 0]));
     T(UARM, S, E, [0, 0, 1]);
@@ -62,15 +74,19 @@ function curlPose(u) {
     T(PLATE, [g * 41, bar[1], bar[2]], [g * 45, bar[1], bar[2]], [0, 1, 0], "plate");
     T(HUB, [g * 45, bar[1], bar[2]], [g * 46, bar[1], bar[2]], [0, 1, 0], "hub");
   }
-  for (const arm of arms) {
-    const pa = add(add(arm.S, mul(arm.d, -4)), [arm.s * 4, -7, -2]);
-    const pb = add(add(arm.E, mul(arm.d, 16)), [arm.s * 4, -7, -2]);
-    T(PAD, pa, pb, [0, 1, 0], "pad");
-    T(POST, [arm.s * 20, 2, pb[2]], [arm.s * 20, pb[1] - 6, pb[2]], [0, 0, 1], "rig");
+  const at = (along, depth) => add(add(SC,mul(slope,along)),mul(normal,-depth));
+  T(PAD, at(8,8.6), at(33,8.6), normal, "pad");
+  T(SHELL, at(8.5,12.9), at(32.5,12.9), normal, "rig");
+  const mount = at(25,14);
+  T(POST, [-27,mount[1],mount[2]], [27,mount[1],mount[2]], normal, "rig");
+  for(const sign of sg){
+    const x = sign*26;
+    T(POST, [x,2,26], [x,mount[1],mount[2]], [1,0,0], "rig");
+    T(POST, [x,2,-22], [x,2,42], [1,0,0], "rig");
   }
-  T(POST, [-20, 2, arms[1].E[2] + 5], [20, 2, arms[1].E[2] + 5], [0, 1, 0], "rig");
-  T(SEAT, [-16, 49, -12], [16, 49, 32], [0, 1, 0], "pad");
-  T(POST, [0, 2, -6], [0, 47, -6], [1, 0, 0], "rig");
+  T(POST, [-26,2,-6], [26,2,-6], [0,1,0], "rig");
+  T(SEAT, [0,38,-21], [0,38,13], [0,1,0], "pad");
+  T(POST, [0,2,-6], [0,35,-6], [1,0,0], "rig");
   for (let i = 0; i < 2; i++) {
     const s = sg[i];
     const H = add(P, [s * 9.5, -3, 0]);
@@ -120,7 +136,7 @@ export const PREACHER_CURL_ANATOMY = {
     ["brach", "Brachialis", 0],
     ["fore", "Forearms", 1]
   ],
-  yaw: -38,
+  yaw: 34,
   pitch: 8,
-  view: { tg: [0, 60, 18], span: 245 }
+  view: { tg: [0, 65, 16], span: 163 }
 };

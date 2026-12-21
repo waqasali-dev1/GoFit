@@ -12,7 +12,7 @@ const BACK_PAD = mk(1, 18, [[0, 3.5, 3.5, 15], [1, 3.5, 3.5, 15]], [], null);
 const POST = mk(1, 10, [[0, 2.2, 2.2, 2.2], [1, 2.2, 2.2, 2.2]], [], null);
 const DB_HEAD = mk(1, 14, [[0, 6.5, 6.5, 6.5], [1, 6.5, 6.5, 6.5]], [], null);
 
-const HAND_LOW = [11, SC[1] + 17, SC[2] + 24];
+const HAND_LOW = [15, SC[1] + 17, SC[2] + 24];
 const HAND_TOP = [24, SC[1] + 54.5, SC[2] + 5];
 
 function pressPhase(t) {
@@ -38,11 +38,13 @@ function pressPose(u) {
   g[0] += 7 * sin(PI * u);
   g[2] += 6 * sin(PI * u);
   const psi = PI * u * u * (3 - 2 * u);
-  const d = [cos(psi), 0, sin(psi)];
+
   o.E = [];
   o.grips = [];
   for (let i = 0; i < 2; i++) {
     const s = sg[i];
+    // Reverse the sweep without moving either wrist or changing the end poses.
+    const d = [s * cos(psi), 0, -sin(psi)];
     const S = add(SC, [s * 22, 0, 0]);
     const W = [s * g[0], g[1], g[2]];
     const r = ik(S, W, 30, 26, [s * (0.1 + 0.7 * sin(PI * u)), -1, 0.7 * (1 - u)]);
@@ -53,6 +55,8 @@ function pressPose(u) {
     T(ELB, add(r.E, [0, -4.2, 0]), add(r.E, [0, 4.2, 0]), [0, 0, 1], "tend");
     T(WRI, add(W, [0, -2.9, 0]), add(W, [0, 2.9, 0]), [0, 0, 1], "tend");
     T(HAND, add(W, [0, -3.9, 0]), add(W, [0, 3.9, 0]), [0, 0, 1], "tend");
+    // Preserve the thumb end through the half turn, even when the axis reverses.
+    o[o.length - 1].thumbAxis = d;
     T(BAR, add(W, mul(d, -7.5)), add(W, mul(d, 7.5)), [0, 1, 0], "bar");
     T(DB_HEAD, add(W, mul(d, 7.5)), add(W, mul(d, 14)), [0, 1, 0], "rig");
     T(DB_HEAD, add(W, mul(d, -14)), add(W, mul(d, -7.5)), [0, 1, 0], "rig");
@@ -124,8 +128,8 @@ export const ARNOLD_PRESS_ANATOMY = {
     ["tric", "Triceps", 1],
     ["utrap", "Upper traps", 1]
   ],
-  yaw: 38,
-  pitch: 10,
+  yaw: 74,
+  pitch: 16,
   views: { three: 38 },
-  view: { tg: [0, 94, 8], span: 225 }
+  view: { tg: [0, 94, 8], span: 199 }
 };

@@ -1,3 +1,4 @@
+import { SHRUG_ANATOMY } from "./anatomy-shrug.js";
 import { mountAnatomyViewer } from "../viewer/anatomy-viewer.js";
 import { ROW_ANATOMY } from "./anatomy-row.js";
 import { PULLDOWN_ANATOMY } from "./anatomy-pulldown.js";
@@ -86,6 +87,7 @@ const ANATOMY_DEMOS = [[/^(dumbbell )?skull crusher$/i, SKULL_CRUSHER_ANATOMY], 
 
 export function exerciseDemo(anim, name) {
   const label = String(name || "");
+  if(/^(?:(?:standing )?(?:dumbbell|db) )?shrugs?$/i.test(label.trim()))return {anatomy:SHRUG_ANATOMY,studio:true};
   const anatomy = ANATOMY_DEMOS.find(function (entry) { return entry[0].test(label); });
   if(!anatomy)return null;
   const classicOnly=/^(a^)$/.test(label.trim()); // exercises that must keep the classic renderer — add names here
