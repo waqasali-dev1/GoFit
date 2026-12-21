@@ -1,10 +1,11 @@
 /* GoFit service worker: works offline after the first visit.
    Bump VERSION whenever you upload a new index.html so phones refresh the cache. */
-const VERSION = "gofit-v89-studio2";
+const VERSION = "gofit-v90-loader";
 const CORE = [
   "./",
   "index.html",
   "manifest.webmanifest",
+  "icons/GoFitLoadingSequence.gif?v=90",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/maskable-512.png",
