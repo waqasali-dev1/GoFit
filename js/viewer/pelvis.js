@@ -61,6 +61,12 @@ export function pelvis(female,def,focus){
      const local=front.clone().applyQuaternion(new T.Quaternion().setFromUnitVectors(down,dir))
      const ease=x=>(x=Math.min(1,Math.max(0,x)),x*x*(3-2*x))
      const flex=ease((Math.atan2(dir.dot(front),dir.dot(down))-.22)/1.08)
+     // Keep the top of a widely abducted thigh aligned with the top of
+     // the leg, avoiding twist when the torso folds between the knees.
+     const top=up.clone().addScaledVector(dir,-dir.dot(up)).normalize()
+     const bend=Math.atan2(dir.dot(front),dir.dot(down))
+     const fold=ease((bend-.52)/.98)
+     if(top.lengthSq()>.9)local.lerp(top,fold).normalize()
      const roots=[]
      const start=local.clone().applyAxisAngle(dir,side*Math.PI*7/26)
      let best=-Infinity,offset=0
@@ -105,7 +111,7 @@ export function pelvis(female,def,focus){
        const k=legRow*N+(offset-side*j+N)%N
        const root=new V().fromBufferAttribute(attr,grid[rows][j]),end=new V().fromBufferAttribute(leg,k)
        const topColor=new T.Color().fromBufferAttribute(rgb,grid[rows][j]),endColor=new T.Color().fromBufferAttribute(g.attributes.color,k)
-       const fullness=gauss(j-33,5.7)
+       const fullness=gauss(j-33,5.7)*(part.leadThigh ? .25 : 1)
        const inward=end.clone().sub(new V().fromBufferAttribute(leg,k+N))
        for(let i=1;i<=lower;i++){
          const t=i/lower
@@ -123,30 +129,89 @@ export function pelvis(female,def,focus){
          for(let i=1;i<span;i++){
            const u=i/span,arc=4*u*(1-u)
            target.copy(start).lerp(end,u)
-             .addScaledVector(out,arc*(2.8*sideWeight+.52))
-             .addScaledVector(front,arc*(.68-1.15*sideWeight))
+             .addScaledVector(out,arc*(part.leadThigh ? 1.55*sideWeight+.25 : 2.8*sideWeight+.52))
+             .addScaledVector(front,arc*((part.leadThigh ? .08 : .68)-1.15*sideWeight))
              .addScaledVector(up,-arc*(.65+1.1*sideWeight))
            const id=grid[i][j]
            p.fromBufferAttribute(attr,id).lerp(target,influence)
            attr.setXYZ(id,p.x,p.y,p.z)
          }
        }
-       boundaries.push([grid[rows+lower][j],g,k])
+       // A trailing leg needs a longer blend when the opposite knee rises.
+       const trail=ease((avg.dot(front)-dir.dot(front)-.06)/.28)
+       boundaries.push([grid[rows+lower][j],g,k,grid,j,trail,part.leadThigh ? flex : 0,fold,out,dir])
      }
    }
    const data=attr.array
+   function relax(strength){
    for(let pass=0;pass<12;pass++){
      for(let id=0;id<attr.count;id++){
        const ns=adj[id]
        if(!ns.length)continue
        for(let k=0;k<3;k++){
          let x=0;for(let j of ns)x+=data[3*j+k]
-         work[id*3+k]=.68*(x/ns.length-data[id*3+k])
+         work[id*3+k]=strength*(x/ns.length-data[id*3+k])
        }
      }
      for(let i=0;i<data.length;i++)data[i]+=work[i]
    }
+   }
+   relax(.68)
    for(const [i,g,k] of boundaries){p.fromBufferAttribute(g.attributes.position,k);if(g===tg)p.applyMatrix4(mat);attr.setXYZ(i,p.x,p.y,p.z)}
+   // Match the incoming cloth tangent to the first exposed leg segment.
+   // Scale control distances by local span so a compressed fold cannot overshoot.
+   const start=new V(),end=new V(),a=new V(),b=new V(),delta=new V()
+   for(const [,g,k,grid,j,trail,lead,fold,out,dir] of boundaries){
+     if(!grid)continue
+     const amount=lead
+       ? lead*gauss(j-8,8)*Math.min(1,j/4)*Math.max(0,Math.min(1,(outer-j)/4))
+       : trail*gauss(j-30,6)*Math.min(1,(outer-j)/4)
+     for(const first of [rows,lead ? 4 : rows-8]){
+     if(first<rows && amount<=.001)continue
+     const stop=rows+lower
+     start.fromBufferAttribute(attr,grid[first][j])
+     end.fromBufferAttribute(g.attributes.position,k)
+     const len=start.distanceTo(end)
+     delta.subVectors(end,start).normalize()
+     a.fromBufferAttribute(attr,grid[first-1][Math.min(j,outer)]).sub(start).negate().normalize()
+     b.fromBufferAttribute(g.attributes.position,k+N).sub(end).normalize()
+     if(j>outer||a.dot(delta)<0)a.copy(delta)
+     a.multiplyScalar(len*.33).add(start)
+     b.multiplyScalar(-len*.34).add(end)
+     for(let i=first+1;i<stop;i++){
+       const u=(i-first)/(stop-first),v=1-u,id=grid[i][j]
+       p.copy(start).multiplyScalar(v**3).addScaledVector(a,3*u*v*v)
+        .addScaledVector(b,3*u*u*v).addScaledVector(end,u**3)
+       if(first<rows)p.lerp(delta.fromBufferAttribute(attr,id),1-amount)
+       attr.setXYZ(id,p.x,p.y,p.z)
+     }
+     }
+     // Sweep the outside of the shorts from waistband to cuff in a
+     // single curved panel across the flexed joint.
+     if(fold>0 && j>0 && j<outer){
+       const first=1,stop=rows+lower
+       const mix=fold*Math.min(1,j/5,(outer-j)/5)
+       start.fromBufferAttribute(attr,grid[first][j])
+       end.fromBufferAttribute(g.attributes.position,k)
+       const sn=Math.sin(j*Math.PI/outer),rear=Math.max(0,-Math.cos(j*Math.PI/outer))
+       const length=start.distanceTo(end)
+       a.copy(start).addScaledVector(out,5*sn).addScaledVector(front,-4*rear+2.6*(1-rear))
+        .addScaledVector(down,Math.min(16,length*(.455+.065*rear)))
+       b.copy(end).addScaledVector(dir,-Math.min(16,length*(.465+.055*rear)))
+        .addScaledVector(out,2*sn).addScaledVector(down,1*rear)
+       for(let i=first+1;i<stop;i++){
+         const u=(i-first)/(stop-first),v=1-u,id=grid[i][j]
+         p.copy(start).multiplyScalar(v**3).addScaledVector(a,3*u*v*v)
+          .addScaledVector(b,3*u*u*v).addScaledVector(end,u**3)
+         p.lerp(delta.fromBufferAttribute(attr,id),1-mix)
+         attr.setXYZ(id,p.x,p.y,p.z)
+       }
+     }
+   }
+   // Round the transition across neighbouring panels without moving the
+   // two attachment rings. Apply only when a hip is folded.
+   const flexMax=Math.max(...boundaries.map(entry=>entry[6]||0))
+   if(flexMax>0)relax(.48*flexMax)
    attr.needsUpdate=rgb.needsUpdate=true;geo.computeVertexNormals()
    for(const [i,g,k] of boundaries){
      p.fromBufferAttribute(g.attributes.normal,k)

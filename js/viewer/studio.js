@@ -132,7 +132,19 @@ export function surface(part,female,def,focus){
       if(d===THIGH)scale*=1-.12*exp(-(((1-t)**2)/.004));
       let cloth=d===HIPJ || d===FOOT || (d===TORSO&&(t<.24||(female&&t>.585&&t<.863))) || (d===THIGH&&t<.38);
       let edge=(d===TORSO&&(Math.abs(t-.224)<.009||(female&&Math.abs(t-.598)<.009)))||(d===THIGH&&Math.abs(t-.357)<.013);
-      if(human&&cloth)height+=.32;
+      // Keep fabric colour independent of the quadriceps silhouette.
+      // Ease the extra fabric across the cuff instead of stepping at row 12.
+      if(d===THIGH){
+        const blend=clamp((t-.28)/.23);
+        const cuff=exp(-(((t-.377)/.149)**2));
+        height=height*(1-.42*cuff)+.22*(1-blend*blend*(3-2*blend));
+        if(part.leadThigh){
+          // Flatten the proximal muscle peaks under the hem and fade into
+          // the original leg profile before the knee transition.
+          const u=clamp((t-.29)/.41), taper=1-u*u*(3-2*u);
+          height=height*(1-.54*taper)-.84*taper;
+        }
+      }else if(human&&cloth)height+=.32;
       if(d===TORSO&&female&&t>.77)height-=.27*clamp((t-.77)*11)*(cloth?1:0);
       const ru=Math.max(.04,(c>=0?front:back)+height)*scale,rv=Math.max(.04,width+height)*scale;
       let along=t;
