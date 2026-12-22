@@ -47,7 +47,7 @@ function rowPose(u) {
   T(DB_HEAD, add(rw.W, [0, 0, 7.5]), add(rw.W, [0, 0, 14.5]), [0, 1, 0], "rig");
   T(DB_HEAD, add(rw.W, [0, 0, -14.5]), add(rw.W, [0, 0, -7.5]), [0, 1, 0], "rig");
   const Sr = add(SC, [-SHOULDER_X, 0, 0]);
-  const rr = ik(Sr, [14, 46, -2], 30, 26, [0.35, 0, -1]);
+  const rr = ik(Sr, [14, 66, 4], 30, 26, [0.35, 0, -1]);
   const upr = mul(rr.pole, -1);
   T(UARM, Sr, rr.E, upr);
   T(FARM, rr.E, rr.W, upr);
