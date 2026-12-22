@@ -46,7 +46,7 @@ export function buildLeg(part,female,def,focus,surface){
  const col=new T.BufferAttribute(new Float32Array(count*3),3),ix=[]
  const shape=[]
  for(let i=0;i<count/n;i++){
-  if(i)strip(ix,(i-1)*n,i*n,n)
+  if(i>10)strip(ix,(i-1)*n,i*n,n)
   const top=i<=last,mid=i>last&&i<last+steps
   const src=top?upper:lower,ring=top?i:i-last-steps+first
   for(let j=0;j<n;j++){
@@ -62,7 +62,7 @@ export function buildLeg(part,female,def,focus,surface){
  }
  for(let j=2;j<n;j++){
   const off=count-n
-  ix.push(0,j,j-1,off,off+j-1,off+j)
+  ix.push(off,off+j-1,off+j)
  }
  upper.dispose();lower.dispose()
  const g=new T.BufferGeometry()

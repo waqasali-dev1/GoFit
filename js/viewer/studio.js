@@ -1,3 +1,4 @@
+import {pelvis} from "./pelvis.js";
 import {handGeometry,handFrame,wristGeometry} from "./hands.js";
 import {trainer} from "./foot.js";
 import {buildLeg} from "./joints.js";
@@ -203,13 +204,14 @@ export function studio(canvas,def){
     const line=new T.Line(new T.BufferGeometry().setFromPoints(points.map(p=>new T.Vector3(...p))),pathMat);
     line.renderOrder=3;scene.add(line);return line;
   });
-  const meshes=[],cache=new Map(),heads=new Map();
+  let shorts;const meshes=[],cache=new Map(),heads=new Map();
   const axis=new T.Vector3(),radial=new T.Vector3(),side=new T.Vector3(),mat=new T.Matrix4();
   let last;
   function draw(st,w,h,zoom){
     if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false);
     const pose=def.pose(def.phase(st.t).u);
     const {tg,span}=def.view||{tg:[0,80,8],span:205};
+    if(def.trackHip){const hips=pose.filter(p=>p.d===THIGH);for(let k=0;k<3;k++)tg[k]=((hips[0].A[k]+hips[1].A[k])*.5-(k===1?3:0))*(st.gender==="f"?.927:1)}
     if(def.trackHand){const p=pose.filter(o=>o.d===HAND).sort((a,b)=>a.A[0]-b.A[0])[0];if(p)for(let k=0;k<3;k++)tg[k]=(p.A[k]+p.B[k])*.5*(st.gender==="f"?.927:1)}
     const yaw=st.yaw*PI/180,pitch=st.pitch*PI/180;
     camera.position.set(-cos(yaw)*cos(pitch),sin(pitch),sin(yaw)*cos(pitch)).multiplyScalar(380).add(new T.Vector3(...tg));
@@ -220,6 +222,7 @@ export function studio(canvas,def){
     if(last!==appearance){cache.forEach(g=>g.dispose());cache.clear();last=appearance}
     scene.scale.setScalar(st.gender==="f"?.927:1);
     pose.forEach((p,i)=>{
+      if(p.d===HIPJ)return;
       if(p.d===UARM||p.d===NECK||p.d===KNEE||p.d===SHIN||p.d===ELB||p.d===FARM)return;
       const hand=p.d===HAND?handFrame(p,pose,def.label,st.gender==="f"):null;
       const bank=p.d===HEAD?heads:cache, key=p.d===WRI?"wrist"+i:hand?hand.kind:p.d===HEAD?st.gender:p.d===THIGH?"leg"+i:p.d;
@@ -243,6 +246,11 @@ export function studio(canvas,def){
       mesh.matrix.copy(mat);mesh.matrixWorldNeedsUpdate=true;
     });
     for(let i=pose.length;i<meshes.length;i++)if(meshes[i])meshes[i].visible=false;
+    const legs=[],torso=meshes[pose.findIndex(p=>p.d===TORSO)];
+    pose.forEach((p,i)=>{if(p.d===THIGH)legs.push({part:p,g:meshes[i].geometry})});
+    if(!cache.has("shorts"))cache.set("shorts",pelvis(st.gender==="f",def,st.focus));
+    if(!shorts){shorts=new T.Mesh(cache.get("shorts"),skin);shorts.frustumCulled=false;scene.add(shorts)}
+    shorts.geometry=cache.get("shorts");shorts.geometry.userData.fit(torso,legs);
     lines.forEach(l=>l.visible=st.path);
     renderer.render(scene,camera);
   }

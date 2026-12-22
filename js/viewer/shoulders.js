@@ -3,7 +3,7 @@ import {hinge,strip,relax} from "./joints.js";
 // Local coordinates: X = forward, Y = lateral, Z = up the spine (centimetres).
 import {girdle} from "./girdle.js";
 import * as T from "../vendor/three.module.min.js";
-import {UARM,FARM,HEAD} from "./anatomy-engine.js";
+import {UARM,FARM,HEAD,TORSO} from "./anatomy-engine.js";
 const V=T.Vector3, vec=a=>new V().fromArray(a);
 const bell=(x,width)=>Math.exp(-(x*x)/(width*width));
 const smooth=x=>(x=Math.min(1,Math.max(0,x)),x*x*(3-2*x));
@@ -24,6 +24,7 @@ export function joinShoulders(g,female,def,focus){
   const bottom=m-24,top=m-2,w=12;
   for(let k=0;k<g.index.count;k+=3){
     const id=g.index.array[k],i=Math.floor(id/n),j=id%n;
+    if(i<19||i===m+1)continue;
     if(id>=(m+2)*n)continue; // replace top cap with cervical surface
     if(i>=bottom&&i<top&&[n/4,3*n/4].some(c=>j>=c-w&&j<c+w))continue;
     index.push(...g.index.array.subarray(k,k+3));
@@ -120,6 +121,31 @@ export function joinShoulders(g,female,def,focus){
   const neighbors=[...links].filter(([,v])=>v.size).map(([i,v])=>[3*i,[...v].map(j=>3*j)]);
   const raw=position.array,temp=new Float32Array(raw.length);
   let key="";
+  // Find a reliable flexion plane once per arm, in torso coordinates.
+  // This stays deterministic when scrubbing, reversing or skipping frames.
+  const poles=new Map();
+  if(def.pose)for(const u of [0,.25,.5,.75,1]){
+    const sample=def.pose(u),torso=sample.find(o=>o.d===TORSO);
+    if(!torso)continue;
+    const z=vec(torso.B).sub(vec(torso.A)).normalize();
+    const y=z.clone().cross(vec(torso.u)).normalize(),x=y.clone().cross(z);
+    const local=new T.Matrix4().makeBasis(x,y,z).invert();
+    const upper=sample.filter(o=>o.d===UARM).sort((a,b)=>vec(a.A).sub(vec(b.A)).dot(y));
+    for(const sign of [-1,1]){
+      const arm=upper[sign>0?1:0];
+      if(!arm)continue;
+      const fore=sample.find(o=>o.d===FARM&&vec(o.A).distanceToSquared(vec(arm.B))<1);
+      if(!fore)continue;
+      const axis=vec(arm.B).sub(vec(arm.A)).transformDirection(local);
+      const bend=vec(fore.B).sub(vec(fore.A)).transformDirection(local);
+      const angle=Math.acos(T.MathUtils.clamp(axis.dot(bend),-1,1));
+      const score=Math.abs(angle-1.05);
+      if(angle>.38&&score<(poles.get(sign)?.score??Infinity)){
+        bend.addScaledVector(axis,-bend.dot(axis)).normalize();
+        poles.set(sign,{axis,bend,score});
+      }
+    }
+  }
   function update(matrix,pose){
     const relevant=pose.filter(o=>o.d===UARM||o.d===FARM);
     const head=pose.find(o=>o.d===HEAD);
@@ -163,6 +189,9 @@ export function joinShoulders(g,female,def,focus){
       lower.normalize();
       const frame=hinge(bone,lower,elbow),ray=new V();
       const out=new V(0,sign,0),rot=new T.Quaternion().setFromUnitVectors(out,bone);
+      const ref=poles.get(sign);
+      const pole=ref?ref.bend.clone().applyQuaternion(new T.Quaternion().setFromUnitVectors(ref.axis,bone)):new V(1,0,0).applyQuaternion(rot);
+      const trust=smooth((frame.angle-.30)/.52);
       const half=new T.Quaternion().slerp(rot,.52);
       for(let j=0;j<count;j++){
         const {id,start,phi}=contour[j];
@@ -187,17 +216,17 @@ export function joinShoulders(g,female,def,focus){
             p.addScaledVector(out,(t3-2*t2+t)*Math.abs(center.y-start.y)*.95);
             p.addScaledVector(end,t3-t2).addScaledVector(center,t2-t3);
           }else{
-            const bicep=bell(u-.53+.068*flex,.20-.04*flex)*Math.max(0,c)**2.2;
+            const bicep=bell(u-.554+.042*flex,.224-.025*flex)*Math.max(0,c)**1.9;
             const groove=bell(Math.abs(c)-.46,.16)*bell(u-.54,.21);
             const tricep=(.84*bell(u-.46,.225)+.35*bell(u-.62,.14))*Math.max(0,-c)**1.7;
             const brachialis=bell(u-.665,.14)*up**4;
             const longHead=bell(u-.52,.22)*bell(c+.73,.23)*.32;
             const tendon=bell(u-.836,.11)*bell(c-.96,.22)*.21;
             const taper=1-smooth((u-.78)/.22);
-            const width=4.25+1.28*(1-u)+1.12*bell(u-.45,.29)-.22*bell(u-.306,.068);
-            const peak=(female?.68:1.76)*(bicep*(1+.71*flex)+tricep*(1.15-.23*flex)+.55*brachialis+longHead+tendon-.22*groove);
+            const width=4.25+1.28*(1-u)+.99*bell(u-.495,.31)-.09*bell(u-.306,.088);
+            const peak=(female?.68:1.55)*(bicep*(1+.57*flex)+tricep*(1.15-.23*flex)+.55*brachialis+longHead+tendon-.22*groove);
             let rad=width+(radius-5.75)*bell(u,.232)+peak*taper-.46*smooth((u-.89)/.11);
-            rad+=((female?.69:1)*(.64*lobes-.51*sulcus)*bell(u-.179,.12)-.32*bell(u-.352,.079))*(.4+.6*up);
+            rad+=((female?.69:1)*(.64*lobes-.51*sulcus)*bell(u-.179,.12)-.16*bell(u-.352,.092))*(.4+.6*up);
             rad*=female?.797+.19*bell(u,.24):1;
             p.copy(shoulder).lerp(elbow,u).addScaledVector(bone,2.25*(1-u)**3);
             p.addScaledVector(normal,rad);
@@ -208,13 +237,15 @@ export function joinShoulders(g,female,def,focus){
         }
         const size=female?.805:1,offset=begin+(steps-1)*count+j;
         const high=p.distanceTo(q.copy(shoulder).lerp(elbow,.8));
-        const outside=Math.max(0,-normal.dot(frame.bend));
+        // At extension the instantaneous hinge can reverse sign. Anchor the
+        // tip in the sampled arm plane, handing off to the hinge only in flexion.
+        const outside=(1-trust)*Math.max(0,-normal.dot(pole))**5+trust*Math.max(0,-normal.dot(frame.bend))**5;
         for(let r=1;r<=transition;r++){
           const t=2*r/transition-1;
           const ext=t<0?.2*ul:.23*fl;
-          const olecranon=.6*outside**5*bell(t,.29);
-          const radius=size*(3.92+olecranon+.31*s*s*bell(t+.14,.29));
-          const edge=t<0?high:size*(5.27+.36*s*s);
+          const olecranon=.66*outside*bell(t,.29);
+          const radius=size*((female?3.92:4.20)+olecranon+.31*s*s*bell(t+.14,.29));
+          const edge=t<0?high:size*(5.27+.36*s*s)+(female?0:.69+.17*up);
           const v=frame.point(normal,t,ext,radius+(edge-radius)*Math.abs(t)**1.55);
           position.setXYZ(offset+r*count,v.x,v.y,v.z);
         }
@@ -222,7 +253,8 @@ export function joinShoulders(g,female,def,focus){
         for(let r=1;r<=foreRows;r++){
           const u=.23+.77*r/foreRows;
           const belly=bell(u-.29,.255),cord=bell(u-.74,.21)*bell(Math.abs(c)-.49,.17);
-          const radius=size*(2.66+2.4*(1-u)+(.82+.38*s*s)*belly+.14*cord-.38*smooth((u-.935)/.065));
+          const fullness=female?0:(.76*bell(u-.355,.32)+.29*bell(u-.64,.22)+.24*up*bell(u-.39,.23)+.13*cord)*(1-smooth((u-.75)/.19));
+          const radius=fullness+size*(2.66+2.4*(1-u)+(.82+.38*s*s)*belly+.14*cord-.38*smooth((u-.935)/.065));
           p.copy(elbow).addScaledVector(lower,fl*u).addScaledVector(ray,radius);
           position.setXYZ(offset+(transition+r)*count,p.x,p.y,p.z);
         }
