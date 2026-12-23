@@ -1,0 +1,27 @@
+#gfVoice{box-sizing:border-box;position:fixed;inset:0;margin:auto;background:radial-gradient(ellipse at top,#362116,transparent 45%),#101115;border:1px solid #414145;border-radius:25px;color:#fff;width:min(95vw,465px);max-width:96vw;max-height:91dvh;overflow:auto;padding:18px;font:15px/1.4 system-ui;color-scheme:dark;text-align:center}
+#gfVoice::backdrop{background:#060609cc}
+#gfVoice *{box-sizing:border-box}
+#gfVoice .vr{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin:10px 0}
+#gfVoice .vr:first-child{justify-content:space-between;margin:0 0 13px}
+#gfVoice strong{font-size:19px;color:#ff943e}
+#gfVoice small{display:block;color:#c1c3ce;font-size:13px;margin:8px 0}
+#gfVoice button,#gfVoice select,#gfVoice textarea{color:#fff;background:#292a32;font:600 14px/1.35 system-ui;min-height:44px;padding:10px 13px;border:0;border-radius:15px;width:auto;cursor:pointer}
+#gfVoice textarea{width:100%;font-weight:400;cursor:text;resize:vertical;margin-top:12px}
+#gfVoice button.accent{background:#ff791f;color:#1d1006;padding:13px 22px}
+#gfVoice button:disabled{opacity:.46}
+#gfVoice [hidden],#gfCoach [hidden].voiceOnly{display:none!important}
+#gfVoice .orb{margin:26px auto;width:96px;height:96px;display:grid;place-items:center;background:radial-gradient(circle at 34% 25%,#ffbf72,#ff761b 46%,#ce4104);border-radius:50%;box-shadow:0 0 0 9px #ff842018,0 0 0 18px #ff84200c,0 0 48px #ff792142;transform:scale(var(--level,1));transition:transform .09s}
+#gfVoice .orb:before{content:'';width:55px;height:48px;background:#231406;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 48'%3E%3Cpath d='M4 20v8m8-14v20m8-28v36m8-24v12m8-20v28m8-24v20m8-14v8' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E")}
+#gfVoice .playing{animation:gfTalk .85s ease-in-out infinite alternate}
+@keyframes gfTalk{to{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){#gfVoice .orb{animation:none;transform:none}}
+#gfVoice .response{background:#22242a;padding:15px;border-radius:17px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start}
+#gfVoice .status{font-weight:700;font-size:18px}
+#gfVoice button.soft{font-size:13px;background:#ffffff0e;color:#dedee6}
+#gfVoice progress{accent-color:#ff791f;width:85%}
+#gfVoice label{display:flex;align-items:center;gap:9px;font-size:13px;text-align:start}
+#gfVoice input{width:19px;flex-shrink:0}
+#gfVoice .vr:first-child select{width:106px;padding:9px}#gfVoice .vr:first-child button{min-width:42px;font-size:20px;padding:6px}#gfVoice .vr:first-child{gap:4px}#gfVoice .vr:first-child strong{font-size:17px}
+#gfVoice .vr[hidden]{display:none!important}
+#gfVoice label{margin:10px 0}
+#gfVoice button:focus-visible{outline:3px solid #ffac60;outline-offset:2px}

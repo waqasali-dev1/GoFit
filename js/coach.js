@@ -145,7 +145,46 @@
     items = [];
     scanID = "";
   }
+
+  function startVoice(){
+    if(!active()||busy||!window.gfVoice)return;
+    const version=epoch;
+    const valid=()=>active()&&version===epoch;
+    function stats(){
+      const rows=D[S.d]?.e||[],pack=targets(),target=pack?.map[S.n]||pack?.map.t,e=todayE();
+      const left=k=>target?Math.max(0,Math.round(target[k]-e[k])):null;
+      const key=i=>S.d+"-"+i;
+      const missing=i=>Array.from({length:rows[i][1]},(_,n)=>n).find(n=>!S.c[key(i)]?.[n]);
+      const i=rows.findIndex((x,i)=>missing(i)!==undefined);
+      return {...sessionBits(),names:rows.map(x=>x[0]),next:rows[i]?.[0],key:key(i),set:i<0?-1:missing(i),k:left("k"),p:left("p")};
+    }
+    const exit=()=>{window.gfVoice.close();dialog.close()};
+    window.gfVoice.open({
+      active:valid,lang,stats,disclosure:T(21),canAsk:()=>valid()&&!!q?.available&&q.chat>0&&!busy&&navigator.onLine,
+      timer:n=>{if(valid()){exit();rest(n)}},
+      go:(tab,name)=>{if(valid()){exit();leave(tab,name)}},
+      complete:before=>{
+        if(!valid())return;
+        const now=stats();exit();goTab('train');
+        if(before.key!==now.key||before.set!==now.set||before.next!==now.next)return;
+        const b=$("list").querySelector('.setb[data-k="'+now.key+'"][data-s="'+now.set+'"]');
+        if(b&&!b.classList.contains('d'))b.click();
+      },
+      ask:async(input,lang)=>{
+        if(!valid()||busy||!q?.chat||!q.available)throw Error();
+        busy=true;
+        try{
+          const r=await api({op:"ask",kind:"chat",input,lang,consent:true});
+          if(!valid())throw Error();
+          if(r.reset)q={...q,...Object.fromEntries(['reset','chat','scan','available','zone'].filter(k=>k in r).map(k=>[k,r[k]]))};
+          if(r.error||!r.answer)throw Error();
+          return r.answer;
+        }finally{if(valid()){busy=false;if(dialog.open)render()}}
+      }
+    });
+  }
   function reset() {
+    window.gfVoice?.close();
     epoch++;
     owner = "";
     q = null;
@@ -168,7 +207,7 @@
     if (anchor) anchor.after(row);
   }
   function paint() {
-    fab.hidden = !(active() && q);
+    fab.hidden = !(active() && (q || window.gfVoice));
     if (!active() || !q) return;
     bar($("viewh"));
     bar($("viewm"));
@@ -225,6 +264,7 @@
     }
     reset();
     owner = sbUser.id;
+    paint();
     checking = true;
     const version = epoch;
     report("Contacting gofit-ai…");
@@ -263,9 +303,8 @@
         retries < 1
       ) {
         retries++;
-        owner = "";
         setTimeout(() => {
-          if (version === epoch) enable();
+          if (version === epoch && !q && !document.getElementById("gfVoice")?.open) {owner="";enable()}
         }, 2500);
       }
     } finally {
@@ -293,6 +332,7 @@
   enable();
   function open(m) {
     if (!active()) return;
+    if(!q)return startVoice();
     mode = m;
     info = "";
     render();
@@ -426,6 +466,7 @@
         },
         m === mode ? "hot" : "",
       );
+    if(window.gfVoice)btn(tabs,["Voice","Voice","صوت","آواز","Voice"][langs.indexOf(lang)],startVoice);
     el(
       "small",
       h,
