@@ -1,14 +1,11 @@
-import { mk, cos, sin, sqrt, add, mul, ease, ik, TORSO, THIGH, SHIN, FARM, UARM, NECK, HEAD, FOOT, HIPJ, HAND, KNEE, ELB, WRI, ANK } from "../viewer/anatomy-engine.js";
+import { getGender, mk, cos, sin, sqrt, add, mul, ease, ik, TORSO, THIGH, SHIN, FARM, UARM, NECK, HEAD, FOOT, HIPJ, HAND, KNEE, ELB, WRI, ANK } from "../viewer/anatomy-engine.js";
 
 const CYCLE = 6.4;
 const ZS = 125;
-const SC0 = [0, 60, ZS];
 const NU_HOLD = 18.8 * Math.PI / 180;
 const SAG = 14;
 const LEG_REACH = 85;
-const ELBOW_Y = 8;
-const FRONT = [-1, 0, 0];
-const MAT = mk(1, 18, [[0, 1.8, 1.8, 42], [1, 1.8, 1.8, 42]], [], null);
+const MAT = mk(1, 18, [[0, 1.8, 1.8, 46], [1, 1.8, 1.8, 46]], [], null);
 
 function sidePhase(t) {
   t = ((t % CYCLE) + CYCLE) % CYCLE;
@@ -19,29 +16,51 @@ function sidePhase(t) {
   return { u: 0, p: 0 };
 }
 
-function sidePose(u) {
+function sidePose(u, female=getGender()==="f") {
   const o = [];
+  const ELBOW_Y=female?8.06:10.01;
+  const wristY=female?7.05:7.96;
+  // Fixed support points on the mat. At lockout the elbow is beneath the
+  // lower shoulder and the shoulder line is perpendicular to the spine.
+  const ELBOW = [-.15, ELBOW_Y, ZS+22*sin(NU_HOLD)];
+  const WRIST = add(ELBOW,[-sqrt(26*26-(ELBOW_Y-wristY)**2),wristY-ELBOW_Y,0]);
+  const HIP_Y = ELBOW_Y+30+22*cos(NU_HOLD)-44*sin(NU_HOLD);
+  const HIP_Z = ZS-44*cos(NU_HOLD);
+  const LEG_Y = HIP_Y-3*sin(NU_HOLD)-18;
+  const ANKLE_Z = HIP_Z-3*cos(NU_HOLD)-sqrt(LEG_REACH**2-LEG_Y**2);
+  const FRONT = [-1, 0, 0];
+
   function T(d, from, to, up, col) { o.push({ d: d, A: from, B: to, u: up, col: col || "musc" }); }
-  const Ph = [0, SC0[1] - 44 * sin(NU_HOLD), ZS - 44 * cos(NU_HOLD)];
-  const P = [0, Ph[1] - SAG * (1 - u), Ph[2]];
-  const dv = [0, SC0[1] - P[1], SC0[2] - P[2]];
-  const l = sqrt(dv[1] * dv[1] + dv[2] * dv[2]);
-  const a = [0, dv[1] / l, dv[2] / l];
-  const SC = add(P, mul(a, 44));
+  // Close the chain from the ankle to the elbow without sliding either.
+  const y=HIP_Y-SAG*(1-u);
+  function solve(angle){
+    const a=[0,sin(angle),cos(angle)], normal=[0,a[2],-a[1]];
+    const rise=y-3*a[1]-18;
+    const P=[0,y,ANKLE_Z+sqrt(LEG_REACH**2-rise**2)+3*a[2]];
+    const SC=add(P,mul(a,44));
+    const Sb=add(SC,mul(normal,-22));
+    const reach=Math.hypot(Sb[0]-ELBOW[0],Sb[1]-ELBOW[1],Sb[2]-ELBOW[2]);
+    return {a,normal,P,SC,Sb,reach};
+  }
+  let low=.15,high=.8;
+  for(let i=0;i<22;i++){
+    const angle=(low+high)/2;
+    if(solve(angle).reach<30)low=angle;else high=angle;
+  }
+  const {a,normal,P,SC,Sb}=solve((low+high)/2);
   T(TORSO, add(P, mul(a, -10)), add(P, mul(a, 50)), FRONT);
   const NB = add(P, mul(a, 50));
   T(NECK, add(NB, mul(a, -2)), add(NB, mul(a, 7)), FRONT);
   T(HEAD, add(NB, mul(a, 5)), add(NB, mul(a, 25)), FRONT, "head");
-  const Sb = add(SC, [0, -22, 0]);
-  const Wb = [-25.8, ELBOW_Y, SC0[2]];
-  const rb = ik(Sb, Wb, 30, 26, [1, -1, 0]);
+  const rb={E:ELBOW,W:WRIST,pole:[1,0,0]};
   T(UARM, Sb, rb.E, mul(rb.pole, -1));
   T(FARM, rb.E, rb.W, mul(rb.pole, -1));
   T(ELB, add(rb.E, [0, 0, -4.2]), add(rb.E, [0, 0, 4.2]), FRONT, "tend");
   T(WRI, add(rb.W, [0, 0, -2.9]), add(rb.W, [0, 0, 2.9]), [0, 1, 0], "tend");
   T(HAND, add(rb.W, [-1, 0, -3.9]), add(rb.W, [-1, 0, 3.9]), [0, 1, 0], "tend");
-  const St = add(SC, [0, 22, 0]);
-  const rt = ik(St, [-6, P[1] + 18, P[2] + 4], 30, 26, [0.4, 1, -0.4]);
+  const St=add(SC,mul(normal,22));
+  const rest=add(add(add(P,mul(normal,16)),mul(a,6)),mul(FRONT,8));
+  const rt=ik(St,rest,30,26,add(mul(FRONT,-.32),add(normal,mul(a,-.32))));
   T(UARM, St, rt.E, mul(rt.pole, -1));
   T(FARM, rt.E, rt.W, mul(rt.pole, -1));
   T(ELB, add(rt.E, [0, 0, -4.2]), add(rt.E, [0, 0, 4.2]), FRONT, "tend");
@@ -53,10 +72,11 @@ function sidePose(u) {
   ];
   for (let i = 0; i < 2; i++) {
     const g = legs[i];
-    const H = add(add(P, mul(a, -3)), [0, g.hy, 0]);
-    const dy = H[1] - g.ay;
-    const dx = H[0] - g.ax;
-    const Ak = [g.ax, g.ay, H[2] - sqrt(LEG_REACH * LEG_REACH - dy * dy - dx * dx)];
+    // Both ankle targets stay fixed. Allow the upper hip to follow the
+    // pelvic tilt so the upper knee stays within its reach throughout.
+    const Ak = [g.ax, g.ay, ANKLE_Z];
+    const hipY=P[1]-3*a[1]+g.hy;
+    const H=[0,hipY,ANKLE_Z+sqrt(LEG_REACH**2-g.ax**2-(hipY-g.ay)**2)];
     const r2 = ik(H, Ak, 44, 42, [-1, 0, 0]);
     T(HIPJ, add(H, [0, 0, -8.8]), add(H, [0, 0, 8.8]), FRONT);
     T(THIGH, H, r2.E, r2.pole);
@@ -71,18 +91,15 @@ function sidePose(u) {
   return o;
 }
 
-const PATH = (function () {
-  const h = [];
-  for (let i = 0; i <= 16; i++) h.push(sidePose(i / 16).hip);
-  return [h];
-})();
+const pathFor = female => [Array.from({length:17},(_,i)=>sidePose(i/16,female).hip)];
+const paths = { m:pathFor(false), f:pathFor(true) };
 
 export const SIDE_PLANK_ANATOMY = {
   label: "3D side plank demonstration",
   cycle: CYCLE,
   phase: sidePhase,
   pose: sidePose,
-  path: PATH,
+  get path(){return paths[getGender()] || paths.m;},
   role: { abs: 0, glut: 1, adelt: 1, erec: 1 },
   group: {
     abs: ["abs"],

@@ -39,7 +39,8 @@ function perpendicular(v,axis){
  return v.normalize()
 }
 export function buildLeg(part,female,def,focus,surface){
- const n=52,upper=surface(part,female,def,focus),lower=surface({d:SHIN},female,def,focus)
+ const braced=part.A[0]>0 && /meadows row/i.test(def.label||"")
+ const n=52,upper=surface(part,female,def,focus),lower=surface({d:SHIN,outer:-Math.sign(part.A[0])},female,def,focus)
  const last=26,first=5,end=28,steps=20
  const count=(last+steps+end-first+1)*n
  const pos=new T.BufferAttribute(new Float32Array(count*3),3).setUsage(T.DynamicDrawUsage)
@@ -99,7 +100,8 @@ export function buildLeg(part,female,def,focus,surface){
     const patella=Math.max(0,c)**6*bell(t+.01,.36)
     const condyles=s*s*bell(t+.13,.28)
     const tendon=Math.max(0,c)**9*bell(t-.5,.27)
-    const radius=scale*(5.26+.95*patella+.48*condyles+.29*tendon-.17*bell(t-.35,.17))
+    const radius=braced?scale*(5.26+.95*patella+.48*condyles+.29*tendon-.17*bell(t-.35,.17)):scale*(5.26+1.28*patella+.64*condyles+.36*tendon-.31*bell(t-.35,.17)
+      +.48*bell(t+.76,.34)*bell(c-.68,.29)-.22*bell(t+.28,.26)*bell(c-.55,.18))
     const r=radius+((t<0?high:low)-radius)*Math.abs(t)**1.6
     const q=hingeFrame.point(radial,t,extent,r)
     pos.setXYZ((last+i)*n+j,q.x,q.y,q.z)

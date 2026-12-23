@@ -3,10 +3,11 @@
 import * as T from '../vendor/three.module.min.js'
 import {BAR,FARM} from './anatomy-engine.js'
 const V=T.Vector3, vec=a=>new V(...a)
-export function handGeometry(kind,female){
+export function handGeometry(kind,female,joined=false){
  const xyz=[],rgb=[],idx=[],base=new T.Color(0xa8b4c2)
  // Swept oval sections with transported frames, rounded caps and joint folds.
  function loft(rows,n=16){
+   const root=joined&&xyz.length===0
    let start=xyz.length/3,across=new V(1,0,0)
    rows.forEach(([x,y,z,w,h,tone=1],i)=>{
      let axis=vec(rows[Math.min(i+1,rows.length-1)]).sub(vec(rows[Math.max(0,i-1)])).normalize()
@@ -19,7 +20,7 @@ export function handGeometry(kind,female){
        xyz.push(p.x,p.y,p.z)
        let k=tone*(.965+.035*s)
        rgb.push(base.r*k,base.g*k,base.b*k)
-       if(i){
+       if(i && (!root||i>(grip?2:3))){
          let a=start+(i-1)*n+j,b=start+(i-1)*n+(j+1)%n
          idx.push(a,b,a+n,b,b+n,a+n)
        }
@@ -27,7 +28,8 @@ export function handGeometry(kind,female){
    })
    for(let j=1;j<n-1;j++){
      let end=start+n*(rows.length-1)
-     idx.push(start,start+j+1,start+j,end,end+j,end+j+1)
+     if(!root)idx.push(start,start+j+1,start+j)
+     idx.push(end,end+j,end+j+1)
    }
  }
  const grip=kind==='grip',flat=kind==='flat'
@@ -69,7 +71,7 @@ export function handFrame(part,pose,label,female){
  const arm=arms.sort((a,b)=>vec(a.B).distanceToSquared(center)-vec(b.B).distanceToSquared(center))[0]
  const w=vec(arm.B),side=Math.sign(arm.A[0])||Math.sign(w.x)||1
  const forward=w.clone().sub(vec(arm.A)).normalize()
- let origin=w.clone(),z=forward.clone(),x=new V(0,0,1),kind='free',nearest=7
+ let origin=w.clone(),z=forward.clone(),x=new V(0,0,1),kind='free',nearest=7,reverse=false
  for(const bar of pose){
    if(bar.d!==BAR&&bar.col!=='bar')continue
    const line=new T.Line3(vec(bar.A),vec(bar.B))
@@ -79,7 +81,14 @@ export function handFrame(part,pose,label,female){
    nearest=dist;kind='grip';origin=a;x=line.delta(new V()).normalize()
  }
  const scale=female?.89:1
- if(kind==='grip'){
+ if(part.braceDirection){
+   // Open support hand. Aim the fingers along the thigh, with the
+   // back of the palm facing away from its surface.
+   kind='flat'
+   z.fromArray(part.braceDirection).normalize()
+   x.set(-side,0,0)
+   x.addScaledVector(z,-x.dot(z)).normalize()
+ }else if(kind==='grip'){
    if(part.thumbAxis){
      x.fromArray(part.thumbAxis).normalize()
    }else if(Math.abs(x.x)>.71){
@@ -92,6 +101,9 @@ export function handFrame(part,pose,label,female){
    if(z.length()<.1)z.set(0,1,0).addScaledVector(x,-x.y)
    if(z.length()<.1)z.set(0,0,1)
    z.normalize()
+   // Some handles are centred behind the wrist marker. The palm still
+   // extends away from the elbow, perpendicular to the handle.
+   if(z.dot(forward)<-.1){z.negate();reverse=true}
  }else if((part.B[2]-part.A[2]>10 && Math.abs(part.B[1]-part.A[1]+2)<.01&&w.y<49)||w.y<9&&forward.y<-.52){
    kind='flat'
    const turn=/diamond/i.test(label)?-.32:.095
@@ -105,7 +117,7 @@ export function handFrame(part,pose,label,female){
  }
  const y=x.clone().cross(z).multiplyScalar(side).normalize()
  const matrix=new T.Matrix4().makeBasis(x,y,z).scale(new V(scale,kind==='grip'?1:scale,kind==='grip'?1:scale)).setPosition(origin)
- return {kind,matrix}
+ return {kind,matrix,arm,reverse}
 }
 
 // Taper the forearm through its original wrist pivot into the heel of the hand.

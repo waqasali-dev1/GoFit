@@ -1,4 +1,4 @@
-import { mk, PI, cos, sin, sqrt, add, mul, lv, ease, ik, TORSO, THIGH, SHIN, FARM, UARM, NECK, HEAD, FOOT, HIPJ, HAND, KNEE, ELB, WRI, ANK } from "../viewer/anatomy-engine.js";
+import { getGender, mk, PI, cos, sin, sqrt, add, mul, lv, ease, ik, TORSO, THIGH, SHIN, FARM, UARM, NECK, HEAD, FOOT, HIPJ, HAND, KNEE, ELB, WRI, ANK } from "../viewer/anatomy-engine.js";
 
 const CYCLE = 6;
 const LAM = 68 * PI / 180;
@@ -47,13 +47,16 @@ function rowPose(u) {
   T(DB_HEAD, add(rw.W, [0, 0, 7.5]), add(rw.W, [0, 0, 14.5]), [0, 1, 0], "rig");
   T(DB_HEAD, add(rw.W, [0, 0, -14.5]), add(rw.W, [0, 0, -7.5]), [0, 1, 0], "rig");
   const Sr = add(SC, [-SHOULDER_X, 0, 0]);
-  const rr = ik(Sr, [14, 66, 4], 30, 26, [0.35, 0, -1]);
+  const slim = getGender()==="f";
+  const brace = [0,-.755,.656];
+  const rr = ik(Sr, [15.5, slim ? 65.63 : 67.87, 4], 30, 26, [0.35, 0, -1]);
   const upr = mul(rr.pole, -1);
   T(UARM, Sr, rr.E, upr);
   T(FARM, rr.E, rr.W, upr);
   T(ELB, add(rr.E, [0, -4.2, 0]), add(rr.E, [0, 4.2, 0]), [0, 0, 1], "tend");
   T(WRI, add(rr.W, [0, -2.9, 0]), add(rr.W, [0, 2.9, 0]), [0, 0, 1], "tend");
-  T(HAND, rr.W, add(rr.W, [0, 0, 8]), [0, 1, 0], "tend");
+  T(HAND, rr.W, add(rr.W, mul(brace,8)), [0,.656,.755], "tend");
+  o[o.length-1].braceDirection = brace;
   for (let i = 0; i < 2; i++) {
     const s = sg[i];
     const H = add(P, [s * 9.5, -3, 0]);
