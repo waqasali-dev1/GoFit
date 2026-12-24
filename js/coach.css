@@ -240,3 +240,145 @@ body:has(#gfCoach[open]) {
   }
 }
 #gfCoach .vhost{flex:1;display:flex;flex-direction:column;min-height:60dvh}
+
+/* ---- Scan tab ---- */
+#gfCoach .scanDz {
+  border: 2px dashed #3a3d47;
+  border-radius: 22px;
+  padding: 28px 16px 20px;
+  text-align: center;
+  background: #15171d;
+}
+#gfCoach .scanIco svg {
+  width: 46px;
+  height: 46px;
+  color: #ff8a3d;
+}
+#gfCoach .scanDz strong {
+  display: block;
+  margin-top: 10px;
+  font-size: 17px;
+}
+#gfCoach .scanDz small {
+  display: block;
+  margin-top: 4px;
+  color: #9a9ba6;
+  line-height: 1.45;
+}
+#gfCoach .scanQuota {
+  display: inline-block;
+  margin-top: 12px;
+  background: #2a1c0e;
+  color: #ffb273;
+  border: 1px solid #4a2c12;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+}
+#gfCoach .scanActs {
+  justify-content: center;
+  margin-top: 16px;
+}
+#gfCoach .scanAct {
+  flex: 0 1 160px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 10px;
+  font-size: 13px;
+}
+#gfCoach .scanAct svg {
+  width: 24px;
+  height: 24px;
+}
+#gfCoach .scanPrev {
+  position: relative;
+  margin-top: 16px;
+}
+#gfCoach .scanPrev img {
+  border-radius: 16px;
+  border: 1px solid #2c2e37;
+}
+#gfCoach .scanPrev.busy img {
+  opacity: 0.55;
+  animation: gfScanPulse 1.2s ease-in-out infinite;
+}
+#gfCoach .scanTag {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #000000b8;
+  padding: 6px 15px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffb273;
+  white-space: nowrap;
+}
+@keyframes gfScanPulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+#gfCoach .scanShot {
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 14px;
+  float: right;
+  margin: 0 0 8px 12px;
+  border: 1px solid #2c2e37;
+}
+#gfCoach .kcalBadge {
+  display: inline-block;
+  background: #2a1c0e;
+  color: #ffb273;
+  border: 1px solid #4a2c12;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 800;
+  margin: 8px 0 2px;
+}
+#gfCoach .mealChips {
+  display: flex;
+  gap: 7px;
+  margin: 4px 0 10px;
+}
+#gfCoach .mealChips button {
+  flex: 1;
+  padding: 10px 4px;
+  font-size: 13px;
+}
+#gfCoach .logFood {
+  width: 100%;
+}
+#gfCoach .sum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  background: #241a10;
+  border: 1px solid #4a2c12;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 13px;
+  color: #cfd0d8;
+}
+#gfCoach .sum b {
+  color: #ffb273;
+  font-size: 15px;
+}
+#gfCoach .sum span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+#gfCoach .sum i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}

@@ -57,6 +57,16 @@
     b.onclick = fn;
     return b;
   };
+  const IC={
+    cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+    img:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+    trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+    check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    scan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>',
+    spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
+  };
+  const ic=k=>IC[k]||'';
+  const ibtn=(p,icon,label,fn,cls='')=>{const b=btn(p,'',fn,cls);b.innerHTML=ic(icon)+'<span>'+label+'</span>';return b};
   const dialog = el("dialog", document.body);
   dialog.id = "gfCoach";
   dialog.setAttribute("aria-label", "GoFit Coach");
@@ -131,6 +141,7 @@
     history = [],
     consent = false,
     photo = "",
+    scanShot = "",
     items = [],
     scanID = "",
     category = "Lunch",
@@ -142,6 +153,7 @@
     owner && owner === sbUser?.id && S.uid === owner && !$("app").hidden;
   function clearScan() {
     photo = "";
+    scanShot = "";
     items = [];
     scanID = "";
   }
@@ -627,28 +639,35 @@
       ensureVoice(el("div", body, "vhost"));
     } else if (items.length) review(body, foot);
     else {
-      el("strong", body, "", T(1));
-      el("small", body, "", T(28));
-      const row = el("div", body, "row");
-      for (let cam of [true, false])
-        btn(row, cam ? T(6) : T(7), () => {
-          const file = document.createElement("input");
-          file.type = "file";
-          file.accept = "image/*";
-          if (cam) file.setAttribute("capture", "environment");
-          file.onchange = () => {
-            if (file.files[0]) prepare(file.files[0]);
-          };
-          file.click();
-        });
+      const dz = el("div", body, "scanDz");
+      el("div", dz, "scanIco", ic("scan"));
+      el("strong", dz, "", T(1));
+      el("small", dz, "", T(28));
+      if (q.available && q.scan > 0)
+        el("span", dz, "scanQuota", "✦ " + q.scan + " scans left");
+      const row = el("div", dz, "row scanActs");
+      const pick = cam => {
+        const file = document.createElement("input");
+        file.type = "file";
+        file.accept = "image/*";
+        if (cam) file.setAttribute("capture", "environment");
+        file.onchange = () => {
+          if (file.files[0]) prepare(file.files[0]);
+        };
+        file.click();
+      };
+      ibtn(row, "cam", T(6), () => pick(true), "scanAct");
+      ibtn(row, "img", T(7), () => pick(false), "scanAct");
       if (photo) {
-        const img = el("img", body);
+        const wrap = el("div", body, "scanPrev" + (busy ? " busy" : ""));
+        const img = el("img", wrap);
         img.src = "data:image/jpeg;base64," + photo;
         img.alt = T(1);
-        btn(body, T(11), () => {
+        el("span", wrap, "scanTag", busy ? "Analyzing…" : "Ready to scan");
+        ibtn(body, "trash", T(11), () => {
           clearScan();
           render();
-        });
+        }, "lite");
       }
     }
     if (mode !== "voice" && (mode === "chat" || !items.length)) {
@@ -750,6 +769,7 @@
         draftText = "";
       } else {
         scanID = id;
+        scanShot = photo;
         photo = "";
         items = r.items.map((x) => {
           const food = Object.values(F).find(
@@ -804,6 +824,11 @@
   function review(body, foot) {
     el("strong", body, "", T(9));
     el("small", body, "", T(20));
+    if (scanShot) {
+      const shot = el("img", body, "scanShot");
+      shot.src = "data:image/jpeg;base64," + scanShot;
+      shot.alt = "";
+    }
     const sum = el("div", foot, "sum"),
       values = ["k", "p", "c", "f"];
     function total() {
@@ -816,12 +841,21 @@
     }
     function update() {
       const t = total();
-      sum.textContent =
-        t.k + " kcal · P " + t.p + "g · C " + t.c + "g · F " + t.f + "g";
+      sum.innerHTML =
+        "<b>" + t.k + " kcal</b>" +
+        '<span><i style="background:#ff751a"></i>P ' + t.p + "g</span>" +
+        '<span><i style="background:#4da3ff"></i>C ' + t.c + "g</span>" +
+        '<span><i style="background:#ffd24d"></i>F ' + t.f + "g</span>";
     }
     items.forEach((x, i) => {
       const card = el("div", body, "cardAI"),
         row = el("div", card, "row");
+      const badge = el("span", card, "kcalBadge", "");
+      function badgeUpdate() {
+        badge.textContent =
+          "≈ " + Math.round(((x.grams || 0) * (x.k || 0)) / 100) + " kcal";
+      }
+      badgeUpdate();
       function input(p, label, key, max) {
         const field = el("input", el("label", p, "", label));
         field.type = key === "name" ? "text" : "number";
@@ -836,6 +870,7 @@
         field.oninput = () => {
           x[key] = key === "name" ? field.value : +field.value;
           update();
+          if (key !== "name") badgeUpdate();
         };
       }
       input(row, T(44), "name");
@@ -844,8 +879,9 @@
       values.forEach((v, j) =>
         input(group, ["kcal", "P (g)", "C (g)", "F (g)"][j], v, j ? 101 : 950),
       );
-      btn(
+      ibtn(
         card,
+        "trash",
         T(23),
         () => {
           items.splice(i, 1);
@@ -855,14 +891,20 @@
         "lite",
       );
     });
-    const row = el("div", foot, "row"),
-      cat = el("select", row);
-    cat.setAttribute("aria-label", "Meal");
-    ["Breakfast", "Lunch", "Dinner", "Snack"].forEach((s, i) =>
-      cat.add(new Option(T(37 + i), s)),
+    const meals = ["Breakfast", "Lunch", "Dinner", "Snack"],
+      chips = el("div", foot, "mealChips");
+    meals.forEach((s, i) =>
+      btn(
+        chips,
+        T(37 + i),
+        () => {
+          category = s;
+          render();
+        },
+        category === s ? "hot" : "",
+      ),
     );
-    cat.value = category;
-    cat.onchange = () => (category = cat.value);
+    const row = el("div", foot, "row");
     btn(
       row,
       T(11),
@@ -926,7 +968,7 @@
           renderShell();
         });
       },
-      "hot",
+      "hot logFood",
     );
     update();
   }
