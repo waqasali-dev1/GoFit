@@ -67,3 +67,8 @@
 #gfVoice .vmsg{padding:8px 12px;border-radius:14px;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 2px #0006}
 #gfVoice .vmsg.you{background:#ff791f;color:#1d1006;align-self:flex-end;border-bottom-right-radius:4px;max-width:86%;font-weight:600}
 #gfVoice .vmsg.coach{background:#26282f;border:1px solid #3a3d47;align-self:flex-start;border-bottom-left-radius:4px;max-width:92%}
+
+#gfVoice.vframe{position:static;inset:auto;width:100%;max-width:none;height:auto;max-height:none;border:0;border-radius:0;background:transparent;padding:0;overflow:visible;display:flex;flex-direction:column}
+#gfVoice.vframe .vr:first-child{position:static;padding:0;border-bottom:0}
+#gfVoice.vframe .orb{margin:8px auto}
+#gfVoice.vframe .vhist{max-height:48dvh}

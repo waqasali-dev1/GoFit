@@ -4,7 +4,7 @@
  const make=(parent,tag,cls='',text='')=>{
    const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
  };
- const panel=make(document.body,'dialog');panel.id='gfVoice';panel.setAttribute('aria-label','GoFit Voice');
+ let panel=null,embedded=false,built=false,currentApp=null;
  // One playback channel. Keep action acknowledgements alive when switching tabs.
  const synth=window.speechSynthesis;
  const VKEY='gofit-voice-log';
@@ -87,8 +87,15 @@
    tryVoice(0);
  }
  let shutdown=()=>{};
- window.gfVoice={close:()=>shutdown(),open(app){
-   if(panel.open)return;silence();prime();
+ window.gfVoice={close:()=>shutdown(),open(app,host){
+   embedded=!!host;
+   if(built&&currentApp===app){if(host)host.appendChild(panel);return}
+   silence();prime();
+   panel?.remove();
+   panel=embedded?make(document.body,'div'):make(document.body,'dialog');
+   panel.id='gfVoice';if(embedded)panel.className='vframe';
+   panel.setAttribute('aria-label','GoFit Voice');
+   built=true;currentApp=app;
    panel.replaceChildren();
    const row=(host=panel)=>make(host,'div','vr');
    function button(host,label,fn,style=''){const b=make(host,'button',style);if(label){if(label.charAt(0)==='<')b.innerHTML=label;else b.textContent=label}b.type='button';b.onclick=fn;return b;}
@@ -136,6 +143,7 @@
      if(m.a)make(vhist,'div','vmsg coach',m.a);
    });
    vhist.hidden=!vlog.length;
+   vhist.scrollTop=vhist.scrollHeight;
    const field=make(panel,'textarea');field.rows=2;field.maxLength=800;field.dir='auto';field.placeholder='Speak or type…';field.setAttribute('aria-label','Review your words');
    const actions=row(),run=button(actions,lb('play','Run'),route,'accent ib');
    field.enterKeyHint='go';
@@ -188,7 +196,7 @@
      const b=make(vhist,'div','vmsg coach',text);b.dir='auto';
      vlog.push({q:q,a:text});if(vlog.length>20)vlog.splice(0,vlog.length-20);saveLog();
      vhist.hidden=false;status.textContent='Coach';speak(text);
-     requestAnimationFrame(()=>{panel.scrollTop=panel.scrollHeight});
+     requestAnimationFrame(()=>{vhist.scrollTop=vhist.scrollHeight});
    }
    function resetEngine(){
      clearTimeout(watch);worker?.terminate();worker=null;ready=false;progress.hidden=mic.hidden=true;miccap.hidden=true;setup.hidden=false;lock(false);
@@ -358,11 +366,12 @@
      if(disposed)return;
      disposed=true;window.removeEventListener('blur',blur);ticket++;release();resetEngine();stopSpeech();
      document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',shutdown);
-     panel.close();panel.replaceChildren();panel.oncancel=null;shutdown=()=>{};
+     panel?.close?.();panel?.remove();panel?.replaceChildren();if(panel)panel.oncancel=null;built=false;currentApp=null;embedded=false;shutdown=()=>{};
    };
    document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',shutdown);
-   panel.oncancel=e=>{e.preventDefault();shutdown()};
-   localize();clear();speech?.getVoices();panel.showModal();
+   if(!embedded)panel.oncancel=e=>{e.preventDefault();shutdown()};
+   localize();clear();speech?.getVoices();
+   if(embedded)host.appendChild(panel);else panel.showModal();
    if(!window.isSecureContext||!window.caches||!window.Worker||!window.WebAssembly||!window.AudioWorkletNode||!navigator.mediaDevices?.getUserMedia){
      setup.hidden=true;help.textContent='Local microphone unavailable here. Type a command below.';
    }else caches.open(cache).then(c=>c.match(new URL('base-q5.bin',root))).then(hit=>{

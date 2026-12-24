@@ -240,43 +240,48 @@
     else if(cmd.kind==='nav')goTab(cmd.tab);
     return result;
   }
-  function startVoice(){
-    if(!active()||busy||!window.gfVoice)return;
-    const version=epoch;
-    const valid=()=>active()&&version===epoch;
-    function stats(){
-      const rows=D[S.d]?.e||[],pack=targets(),target=pack?.map[S.n]||pack?.map.t,e=todayE();
-      const left=k=>target?Math.max(0,Math.round(target[k]-e[k])):null;
-      const key=i=>S.d+"-"+i;
-      const missing=i=>Array.from({length:rows[i][1]},(_,n)=>n).find(n=>!S.c[key(i)]?.[n]);
-      const i=rows.findIndex((x,i)=>missing(i)!==undefined);
-      return {...sessionBits(),names:rows.map(x=>x[0]),next:rows[i]?.[0],key:key(i),set:i<0?-1:missing(i),k:left("k"),p:left("p")};
-    }
-    const exit=()=>{window.gfVoice.close();dialog.close()};
-    window.gfVoice.open({
-      active:valid,identify,runLocal,lang,stats,disclosure:T(21),canAsk:()=>valid()&&!!q?.available&&q.chat>0&&!busy&&navigator.onLine,
-      timer:n=>{if(valid()){exit();rest(n)}},
-      go:(tab,name)=>{if(valid()){exit();leave(tab,name)}},
-      complete:before=>{
-        if(!valid())return false;
-        const now=stats();exit();goTab('train');
-        if(before.key!==now.key||before.set!==now.set||before.next!==now.next)return false;
-        const b=$("list").querySelector('.setb[data-k="'+now.key+'"][data-s="'+now.set+'"]');
-        if(!b||b.classList.contains('d'))return false;
-        b.click();return !!S.c[now.key]?.[now.set];
-      },
-      ask:async(input,lang)=>{
-        if(!valid()||busy||!q?.chat||!q.available)throw Error();
-        busy=true;
-        try{
-          const r=await api({op:"ask",kind:"chat",input,lang,consent:true});
-          if(!valid())throw Error();
-          if(r.reset)q={...q,...Object.fromEntries(['reset','chat','scan','available','zone'].filter(k=>k in r).map(k=>[k,r[k]]))};
-          if(r.error||!r.answer)throw Error();
-          return r.answer;
-        }finally{if(valid()){busy=false;if(dialog.open)render()}}
+  let voiceApp=null,voiceEpoch=-1;
+  function ensureVoice(host){
+    if(!window.gfVoice||!host)return;
+    if(voiceEpoch!==epoch){
+      voiceEpoch=epoch;
+      const version=epoch;
+      const valid=()=>active()&&version===epoch;
+      function stats(){
+        const rows=D[S.d]?.e||[],pack=targets(),target=pack?.map[S.n]||pack?.map.t,e=todayE();
+        const left=k=>target?Math.max(0,Math.round(target[k]-e[k])):null;
+        const key=i=>S.d+"-"+i;
+        const missing=i=>Array.from({length:rows[i][1]},(_,n)=>n).find(n=>!S.c[key(i)]?.[n]);
+        const i=rows.findIndex((x,i)=>missing(i)!==undefined);
+        return {...sessionBits(),names:rows.map(x=>x[0]),next:rows[i]?.[0],key:key(i),set:i<0?-1:missing(i),k:left("k"),p:left("p")};
       }
-    });
+      const exit=()=>{window.gfVoice.close();dialog.close()};
+      voiceApp={
+        active:valid,identify,runLocal,lang,stats,disclosure:T(21),canAsk:()=>valid()&&!!q?.available&&q.chat>0&&!busy&&navigator.onLine,
+        timer:n=>{if(valid()){exit();rest(n)}},
+        go:(tab,name)=>{if(valid()){exit();leave(tab,name)}},
+        complete:before=>{
+          if(!valid())return false;
+          const now=stats();exit();goTab('train');
+          if(before.key!==now.key||before.set!==now.set||before.next!==now.next)return false;
+          const b=$("list").querySelector('.setb[data-k="'+now.key+'"][data-s="'+now.set+'"]');
+          if(!b||b.classList.contains('d'))return false;
+          b.click();return !!S.c[now.key]?.[now.set];
+        },
+        ask:async(input,lang)=>{
+          if(!valid()||busy||!q?.chat||!q.available)throw Error();
+          busy=true;
+          try{
+            const r=await api({op:"ask",kind:"chat",input,lang,consent:true});
+            if(!valid())throw Error();
+            if(r.reset)q={...q,...Object.fromEntries(['reset','chat','scan','available','zone'].filter(k=>k in r).map(k=>[k,r[k]]))};
+            if(r.error||!r.answer)throw Error();
+            return r.answer;
+          }finally{if(valid()){busy=false;if(dialog.open)render()}}
+        }
+      };
+    }
+    window.gfVoice.open(voiceApp,host);
   }
   function reset() {
     dismissStudio?.();
@@ -551,10 +556,11 @@
     for (let [m, l] of [
       ["chat", T(2)],
       ["scan", T(3)],
+      ["voice", ["Voice","Voice","صوت","آواز","Voice"][langs.indexOf(lang)]],
     ])
       btn(
         tabs,
-        l + " · " + q[m],
+        m === "voice" ? l : l + " · " + q[m],
         () => {
           mode = m;
           info = "";
@@ -562,7 +568,6 @@
         },
         m === mode ? "hot" : "",
       );
-    if(window.gfVoice)btn(tabs,["Voice","Voice","صوت","آواز","Voice"][langs.indexOf(lang)],startVoice);
     el(
       "small",
       h,
@@ -618,6 +623,8 @@
         body.scrollTop = body.scrollHeight;
       }
       el("small", body, "", T(33));
+    } else if (mode === "voice") {
+      ensureVoice(el("div", body, "vhost"));
     } else if (items.length) review(body, foot);
     else {
       el("strong", body, "", T(1));
@@ -644,7 +651,7 @@
         });
       }
     }
-    if (mode === "chat" || !items.length) {
+    if (mode !== "voice" && (mode === "chat" || !items.length)) {
       if (!consent) {
         const label = el("label", foot),
           check = el("input", label);
