@@ -40,7 +40,11 @@
      if(!valid()||fallback)return;
      fallback=true;clearTimeout(timeout);
      if(utterance){utterance=null;synth?.cancel()}
-     if(code!=='en'){notify('No working local '+code+' voice. Install a system voice and tap Replay.');return}
+     if(code!=='en'){
+       const any=(synth?.getVoices()||[]).find(v=>v.localService);
+       if(any){const m2=new SpeechSynthesisUtterance(words);m2.voice=any;m2.lang=any.lang;m2.onstart=()=>{if(valid()){clearTimeout(timeout);notify('Speaking')}};m2.onend=()=>{if(valid()){clearTimeout(timeout);utterance=null;notify('')}};m2.onerror=()=>{if(valid())failed()};synth.resume?.();synth.speak(m2);return}
+       notify('No working local voice. Install a system voice and tap Replay.');return
+     }
      notify('Preparing offline English voice…');
      try{
        prime();
@@ -72,7 +76,10 @@
    function tryVoice(attempt){
      if(!valid())return;
      try{
-       const voice=synth?.getVoices().find(v=>v.localService&&v.lang.toLowerCase().split(/[-_]/)[0]===code);
+       const voices=synth?.getVoices()||[];
+       const chain=code==='ur'?['ur','ar','en']:code==='ar'?['ar','ur','en']:[code];
+       let voice=null;
+       for(const c of chain){voice=voices.find(v=>v.localService&&v.lang.toLowerCase().split(/[-_]/)[0]===c);if(voice)break}
        if(!voice){
          if(synth&&attempt<5){timeout=setTimeout(()=>tryVoice(attempt+1),150);return}
          return backup();
