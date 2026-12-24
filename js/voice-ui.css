@@ -25,3 +25,12 @@
 #gfVoice .vr[hidden]{display:none!important}
 #gfVoice label{margin:10px 0}
 #gfVoice button:focus-visible{outline:3px solid #ffac60;outline-offset:2px}
+
+#gfVoice [aria-pressed]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-width:155px;min-height:56px}
+#gfVoice button[aria-pressed=true]{background:#ffb370;box-shadow:0 0 0 4px #ff781f42}
+#gfVoice .autoSend{padding:12px;background:#ffffff0a;border-radius:14px}
+#gfVoice label input{height:20px;accent-color:#ff791f}
+#gfVoice .notice{text-align:start}
+#gfVoice .vr:has([aria-pressed]){position:sticky;top:0;z-index:1;background:#151519;border-radius:20px;padding:9px}
+#gfVoice .orb{width:74px;height:74px;margin:20px auto}
+#gfVoice .vr:has([aria-pressed]) button{font-size:13px;padding:10px}

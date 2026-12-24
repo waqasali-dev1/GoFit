@@ -164,11 +164,12 @@
       timer:n=>{if(valid()){exit();rest(n)}},
       go:(tab,name)=>{if(valid()){exit();leave(tab,name)}},
       complete:before=>{
-        if(!valid())return;
+        if(!valid())return false;
         const now=stats();exit();goTab('train');
-        if(before.key!==now.key||before.set!==now.set||before.next!==now.next)return;
+        if(before.key!==now.key||before.set!==now.set||before.next!==now.next)return false;
         const b=$("list").querySelector('.setb[data-k="'+now.key+'"][data-s="'+now.set+'"]');
-        if(b&&!b.classList.contains('d'))b.click();
+        if(!b||b.classList.contains('d'))return false;
+        b.click();return !!S.c[now.key]?.[now.set];
       },
       ask:async(input,lang)=>{
         if(!valid()||busy||!q?.chat||!q.available)throw Error();
