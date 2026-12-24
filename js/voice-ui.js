@@ -88,7 +88,7 @@
    panel.replaceChildren();
    const row=(host=panel)=>make(host,'div','vr');
    function button(host,label,fn,style=''){const b=make(host,'button',style,label);b.type='button';b.onclick=fn;return b;}
-   let worker,rec,ready=false,locked=false,disposed=false,language=app.lang,detected='',last='',pending,watch,ticket=0;
+   let worker,rec,ready=false,locked=false,disposed=false,language='en',detected='',last='',pending,watch,ticket=0;
    const top=row();make(top,'strong','','GoFit Coach');
    const select=make(top,'select');select.setAttribute('aria-label','Voice language');
    for(const [code,name] of Object.entries({auto:'Auto',en:'English',ar:'العربية',ur:'اردو',ru:'Roman Urdu'}))select.add(new Option(name,code));
@@ -114,7 +114,10 @@
    const reply=make(panel,'div','response');reply.dir='auto';reply.hidden=true;
    const replay=button(panel,'Replay',()=>{prime();speak(last)},'soft');replay.hidden=true;
    const field=make(panel,'textarea');field.rows=2;field.maxLength=800;field.dir='auto';field.placeholder='Speak or type a command…';field.setAttribute('aria-label','Review your words');
-   const actions=row(),run=button(actions,'Check command',route,'accent');
+   const actions=row(),run=button(actions,'Run',route,'accent');
+   field.enterKeyHint='go';
+   field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!locked){e.preventDefault();route()}};
+
    const examples=row();
    const note=make(panel,'small'),consent=make(panel,'label'),check=make(consent,'input');check.type='checkbox';
    const disclosure=make(consent,'span');disclosure.textContent=app.disclosure;
@@ -127,13 +130,13 @@
      let ar=language==='ar',ur=language==='ur',ru=language==='ru';
      panel.dir=ar||ur?'rtl':'ltr';
      examples.replaceChildren();
-     for(const text of ar?['البروتين المتبقي','تمرين اليوم','ابدأ مؤقت ٦٠ ثانية','افتح الوجبات']:ur?['کتنا پروٹین باقی ہے','آج کی ورزش','ٹائمر 60','پروگریس']:ru?['Protein kitna baqi hai','Aaj ka workout','Timer 60','Progress']:['Protein left','Today’s workout','Start a 60 second timer','Show demo']){
+     for(const text of ar?['البروتين المتبقي','تمرين اليوم','ابدأ مؤقت ٦٠ ثانية','افتح الوجبات']:ur?['کتنا پروٹین باقی ہے','آج کی ورزش','ٹائمر 60','پروگریس']:ru?['Protein kitna baqi hai','Aaj ka workout','Timer 60','Progress']:['Protein left','Today’s workout','Start timer','Show push-ups']){
        button(examples,text,()=>{if(locked)return;field.value=text;clear();route()},'soft');
      }
      mic.textContent=ar?'اضغط باستمرار':ur?'دبا کر بولیں':ru?'Daba kar bolein':'Hold to talk';
    }
    function clear(){
-     examples.hidden=false;pending=null;run.textContent='Check command';reply.hidden=replay.hidden=consent.hidden=send.hidden=true;
+     examples.hidden=false;pending=null;run.textContent='Run';actions.hidden=true;reply.hidden=replay.hidden=consent.hidden=send.hidden=true;
      check.checked=false;note.textContent='Commands run locally. Only sent questions use a Coach message.';stopSpeech();
    }
    function lock(b){
@@ -261,7 +264,7 @@
        watch=setTimeout(fail,90000);worker.postMessage({audio,lang:language==='ru'?'ur':language},[audio.buffer]);
      }catch{if(!disposed)fail()}
    }
-   function route(fromMic=false){
+   async function route(fromMic=false){
      fromMic=fromMic===true;
      if(!app.active()||locked)return;
      if(pending){let action=pending;clear();action();return}
@@ -276,9 +279,19 @@
      if(fromMic&&/^(yes|no|cancel|confirm|ہاں|جی|نعم|لا|نہیں)$/.test(s))return answer('No action is pending.');
      const stats=app.stats(),ar=language==='ar'||(language==='auto'&&detected==='ar'),ur=language==='ur'||language==='ru'||(language==='auto'&&detected==='ur');
      const say=(en,a,u)=>ar?a:ur?u:en;
-     function confirmAction(label,fn){
-       if(fromMic)return execute(label.replace(/^Open /,'Opening ').replace(/^Start a (\d+) second rest$/, 'Rest timer started for $1 seconds.'),fn);
-       pending=()=>execute(label,fn);run.textContent='Confirm';answer(label+'?');
+     const command=app.identify(raw);
+     if(command){
+       if(command.kind==='error')return answer(command.label);
+       const audible=!muted;
+       lock(true);status.textContent=command.kind==='demo'?'Opening Studio…':'Working…';
+       try{
+         const result=await app.runLocal(command);
+         if(!result||!app.active()||document.hidden)return;
+         if(!disposed)answer(result);
+         else if(audible&&!panel.open)playReply(result,'en',()=>{});
+       }catch{if(!disposed)answer('That action could not be completed. Please try again.')}
+       finally{if(!disposed)lock(false)}
+       return;
      }
      if(/^(how many |how much )?(protein|calories|calorie|پروٹین|کیلوریز|البروتين|السعرات|کتنا پروٹین|كم بروتين)( is| are)?( left| do i have left| have i got left| remaining| kitna baqi hai| باقی ہے| المتبقي| متبقي)?$/.test(s)){
        const protein=/protein|پروٹین|بروتين/.test(s),n=protein?stats.p:stats.k;
@@ -287,25 +300,11 @@
      }
      if(/^(todays workout|what is my workout today|whats next|next exercise|تمرين اليوم|آج کی ورزش|aaj ka workout)$/.test(s))
        return answer(stats.next?say('Up next: ','التمرين التالي: ','اگلی ورزش: ')+stats.next+' · '+stats.dn+'/'+stats.tot+' sets':'No pending exercises.');
-     const timer=/^-|[−-]\s*[0-9]/.test(raw)?null:s.match(/^(?:start |set |ابدأ )?(?:a )?(?:rest |مؤقت |ٹائمر |timer (?:for )?)?(\d{1,3}|sixty|thirty|ninety|one|two)(?: (seconds?|minutes?|second ka|ثانية|دقيقة|سیکنڈ))?(?: (?:rest )?timer)?$/);
-     if(timer&&/timer|second|minute|مؤقت|ٹائمر|ثانية|دقيقة|سیکنڈ/.test(s)&&!/[.،,]\d/.test(raw)){
-       const n=({sixty:60,thirty:30,ninety:90,one:1,two:2}[timer[1]]||Number(timer[1]))*(/minute|دقيقة/.test(s)?60:1);
-       if(n>0&&n<=600)return confirmAction(say('Start a '+n+' second rest','بدء راحة '+n+' ثانية',n+' سیکنڈ کا ٹائمر شروع کریں'),()=>app.timer(n));
-       return answer('Choose a timer between 1 and 600 seconds.');
-     }
      if(/^(mark (this |my |the )?set (complete|done)|complete set|set done|set complete)$/.test(s)&&stats.next)
        {
-       pending=()=>execute('Set complete.',()=>app.complete(stats));run.textContent='Confirm';
+       pending=()=>execute('Set complete.',()=>app.complete(stats));actions.hidden=false;run.textContent='Confirm';
        return answer('Complete set '+(stats.set+1)+' of '+stats.next+'? Hold and say yes or tap Confirm.');
      }
-     const demo=s.match(/^(?:show (?:me )?(?:the )?|open )?(?:3d )?demo(?: (?:of |for )?(.+))?$/);
-     if(demo){
-       const match=demo[1]?stats.names.find(x=>x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()===demo[1]):stats.next;
-       if(match)return confirmAction('Open demo · '+match,()=>app.go('train',match));
-       return answer('Choose an exercise from today’s plan.');
-     }
-     const tab=/^(open |show |افتح )?(meals|الوجبات|کھانا|train|workout|progress|پروگریس|التقدم)$/.exec(s);
-     if(tab){const dest=/meal|الوجبات|کھانا/.test(s)?'meals':/progress|پروگریس|التقدم/.test(s)?'prog':'train';return confirmAction('Open '+tab[2],()=>app.go(dest))}
      status.textContent='Review your question';
      if(!app.canAsk())return answer('Coach messages unavailable. Local commands still work.');
      if(fromMic&&auto.checked&&!/\b(?:timer|mark set|mark my set|mark this set|open|show demo|log my|save my)\b/.test(s)){check.checked=true;return ask()}
@@ -322,7 +321,7 @@
      }catch{if(!disposed){clear();answer('Coach unavailable. Local commands still work.')}}
      finally{if(!disposed)lock(false)}
    }
-   field.oninput=()=>{clear();status.textContent='Review your words'};check.onchange=()=>send.disabled=!check.checked;
+   field.oninput=()=>{clear();actions.hidden=!field.value.trim();run.textContent=app.identify(field.value)?'Run':'Continue';status.textContent='Review your words'};check.onchange=()=>send.disabled=!check.checked;
    select.onchange=()=>{language=select.value;detected='';clear();localize()};
    function hide(){if(document.hidden)shutdown()}
    shutdown=()=>{

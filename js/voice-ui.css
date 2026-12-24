@@ -34,3 +34,10 @@
 #gfVoice .vr:has([aria-pressed]){position:sticky;top:0;z-index:1;background:#151519;border-radius:20px;padding:9px}
 #gfVoice .orb{width:74px;height:74px;margin:20px auto}
 #gfVoice .vr:has([aria-pressed]) button{font-size:13px;padding:10px}
+
+#gfQuickDemo{margin:auto;inset:0;position:fixed;padding:0 10px 12px;background:#11141a;border:1px solid #42464c;color:white;border-radius:20px;box-sizing:border-box;width:min(97vw,660px);max-width:98vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;font:15px system-ui}
+#gfQuickDemo::backdrop{background:#090a0ee8}
+#gfQuickDemo .demoHead{display:flex;justify-content:space-between;align-items:center;background:#11141a;padding:10px;position:sticky;top:0;z-index:5;gap:10px}
+#gfQuickDemo .demoHead strong{font-size:18px;color:#ff973f}
+#gfQuickDemo .demoHead button{background:#30333c;color:#fff;padding:10px 16px;width:auto;min-height:44px;border:0;border-radius:14px;cursor:pointer}
+#gfVoice .vr[hidden]{display:none!important}

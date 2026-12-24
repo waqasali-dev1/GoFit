@@ -146,6 +146,100 @@
     scanID = "";
   }
 
+  // Shared by Voice and chat. Only known local actions can mutate the UI.
+  const studioNames = ["Back Squat", "Goblet squat", "Dumbbell goblet squat", "Barbell Bench Press", "Dumbbell bench press", "Push-up", "Barbell Row", "One-arm dumbbell row", "Seated leg curl", "Dumbbell Romanian deadlift", "Cable crunch", "Dead bug", "Cable lateral raise", "Dumbbell lateral raise", "Romanian Deadlift", "Seated DB Shoulder Press", "Seated dumbbell shoulder press", "Dumbbell shoulder press", "Weighted Pull-Up", "Pull-up or assisted pull-up", "Inverted row", "Walking Lunge", "Reverse lunge", "Face Pull", "Rear-delt dumbbell fly", "Prone Y raise", "Hanging knee raise", "Lying leg raise", "Incline dumbbell curl + overhead cable extension", "Incline dumbbell curl + overhead dumbbell extension", "Dumbbell curl + overhead dumbbell extension", "Leg Press", "Walking lunge", "Incline DB Press", "Incline dumbbell press", "Incline push-up", "Lat pulldown", "Leg extension", "Bulgarian split squat", "Rear-foot-elevated split squat", "Side plank", "Weighted Dips", "Bench dip", "Chair dip", "Cable Lateral Raise", "Rope Pushdown + Overhead Ext (superset)", "Dumbbell skull crusher + overhead extension", "Diamond push-up + overhead dumbbell extension", "Cable fly", "Dumbbell fly", "Wide push-up", "Barbell Row (or Chest-Supported)", "Single-Arm Cable Row", "Chest-supported dumbbell row", "Backpack row", "Incline DB Curl", "Incline dumbbell curl", "Dumbbell curl", "Hammer Curl", "Hammer curl", "Straight-arm pulldown", "Dumbbell pullover", "Split squat", "Lying / Seated Leg Curl", "Dumbbell leg curl", "Glute-bridge walkout", "Standing Calf Raise", "Standing dumbbell calf raise", "Standing calf raise", "Hanging Leg Raise", "Cable Crunch", "Weighted crunch", "Ab Wheel Rollout", "Plank saw", "Plank shoulder tap", "Pallof Press", "Slow dead bug hold", "Bird dog", "Side Plank", "Lateral Raise + Skull Crusher + Cable Curl (giant set)", "Lateral raise + skull crusher + dumbbell curl", "Pike push-up + diamond push-up + dumbbell curl", "Slow bicycle crunch", "Incline barbell or dumbbell press", "Flat machine press", "Weighted dips", "Pec deck", "Squeeze press", "Slow push-up", "Rope pushdown", "Dumbbell skull crusher", "Diamond push-up", "EZ-bar curl", "Seated dumbbell curl, elbow on the thigh", "Overhead cable extension", "Overhead dumbbell extension", "Assisted dips", "Hack squat or back squat", "Leg press", "Romanian deadlift", "Calf raises", "Cable lateral raises", "Reverse pec deck", "Bent-over rear-delt raise", "Face pulls", "Rear-delt fly, elbows high", "Arnold press", "Pike push-up", "Incline machine press", "Decline push-up", "Chest-supported row", "Neutral-grip pulldown", "Neutral-grip pull-up", "Lateral raises", "Preacher curls", "Concentration curl", "Triceps rope pushdown", "Dumbbell kickback"];
+  const simplify = value => String(value).toLowerCase()
+    .replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)%16))
+    .replace(/[’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const keyFor = value => simplify(value)
+    .replace(/\b(?:press ups?|push ups?|pushups?|push apps?|pushops?)\b/g,'pushup')
+    .replace(/\b(pull|chin|sit|step) ups?\b/g,'$1up')
+    .replace(/\b(?:db|dumb bells?|dumbbells)\b/g,'dumbbell')
+    .replace(/\bbar bells?\b/g,'barbell')
+    .replace(/\b(curl|squat|raise|row|lunge|dip|crunch|plank|pulldown|pushdown|deadlift|shrug|fly)s\b/g,'$1')
+    .replace(/\bpresses\b/g,'press').replace(/\bflies\b/g,'fly')
+    .replace(/\b(biceps|triceps)\b/g,s=>s.slice(0,-1));
+  function identify(raw){
+    let s=simplify(raw).replace(/^(?:(?:hey |ok |okay )?(?:go ?fit )?coach |hey |please |(?:can|could|would|will) you |i (?:want|need|would like) (?:you )?(?:to )?)+/,'')
+      .replace(/(?: please| for me| now| thanks| right now)+$/,'');
+    if(!s)return null;
+    const error=label=>({kind:'error',label});
+    const timerHint=error('Try “Start timer” for 60 seconds, or say “Set a timer for two minutes”. Choose 1 to 600 seconds.');
+    if(/^(?:stop|cancel|end|clear) (?:my |the |this )?(?:rest )?(?:timer|countdown)$/.test(s))
+      return {kind:'stop',label:'Timer stopped.'};
+    const clock=s.match(/^(?:(?:start|set|run|begin|give me|ابدأ) )?(?:(?:a|the|my|an) )?(?:(?:rest|break) )?(?:timer|countdown|مؤقت|ٹائمر)(?: (?:for |of |to )?(.+))?$/);
+    const duration=s.match(/^(?:(?:start|set|begin|run|give me|rest|rest for) )?(?:a |the |my )?(.+?) (?:rest )?(?:timer|countdown|rest|break)$/);
+    if(clock||duration||/^(?:(?:start|set|rest for|rest) )?(?:\d+|one|two|thirty|sixty|ninety) (?:seconds?|minutes?)$/.test(s)){
+      if(/(?:^[−-]|[−-]\s*\d|\d[.,:]\d)/.test(raw))return timerHint;
+      let time=clock?(clock[1]||'60'):duration?duration[1]:s.replace(/^(start|set|rest for|rest) /,'');
+      const nums='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+      time=time.replace(/\bhalf a minute\b/g,'30 seconds').replace(/\b(?:a|one) minute and a half\b/g,'90 seconds')
+        .replace(/\b(a|an) minute\b/g,'1 minute')
+        .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?: (one|two|three|four|five|six|seven|eight|nine))?\b/g,(_,t,u)=>
+          String(10*('x x twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').indexOf(t))+(u?nums.indexOf(u):0)))
+        .replace(/\b[a-z]+\b/g,w=>nums.includes(w)?String(nums.indexOf(w)):w);
+      const m=time.match(/^(\d{1,3}) ?(minutes?|mins?|m|دقيقة|seconds?|secs?|s|second ka|ثانية|سیکنڈ)?(?: (?:and )?(\d{1,2}) ?(?:seconds?|secs?|s))?$/);
+      if(!m)return timerHint;
+      const minutes=/^(m|دقيقة)/.test(m[2]||'');
+      if(m[3]&&(!minutes||+m[3]>=60))return timerHint;
+      const n=Number(m[1])*(minutes?60:1)+Number(m[3]||0);
+      return n>0&&n<=600?{kind:'timer',n,label:'Rest timer started for '+n+(n===1?' second.':' seconds.')}:timerHint;
+    }
+    if(/\b(timer|countdown)\b/.test(s)&&/^(start|run|stop|set|begin|cancel|please|dont|do not) /.test(s))return timerHint;
+    const nav=s.match(/^(?:(?:open|show|take|go|switch|navigate|bring|افتح) (?:me )?(?:to )?(?:the |my )?)?(home|dashboard|meals?|nutrition|diet|progress|train|training|workouts?|الوجبات|کھانا|التقدم|پروگریس)(?: tab| page| screen)?$/);
+    if(nav){
+      const tab=/meal|diet|nutrition|الوجبات|کھانا/.test(nav[1])?'meals':/progress|پروگریس|التقدم/.test(nav[1])?'prog':/home|dashboard/.test(nav[1])?'home':'train';
+      return {kind:'nav',tab,label:'Opening '+({home:'Home',prog:'Progress',train:'Train',meals:'Meals'})[tab]};
+    }
+    const names=D[S.d]?.e?.map(e=>e[0])||[];
+    const prefix=/^(?:show|play|watch|start|open|see|view|display|demonstrate|teach|give|pull up|let me see) (?:me )?/;
+    const request=prefix.test(s)||/^(?:how (?:to|do i|can i)|demo|demonstration|3 d|3d|tutorial)\b/.test(s);
+    if(!request&&!/\b(?:demo|demonstration|tutorial)\b/.test(s))return null;
+    const explicit=/\b(demo|demonstration|tutorial|3d|3 d|animation|video)\b/.test(s);
+    const label=s.replace(prefix,'').replace(/^how (?:to|do i|can i) /,'')
+      .replace(/\b(?:a|an|the|me|proper|properly|please|do|perform|3 d|3d|exercise|exercises|demo|demonstration|tutorial|animation|video|for|of|on|to|in)\b/g,' ').replace(/ +/g,' ').trim();
+    if(explicit&&(!label||/^(next|this|current|my next)$/.test(label))){
+      const current=names.find((_,i)=>(S.c[S.d+'-'+i]||[]).filter(Boolean).length<D[S.d].e[i][1])||names[0];
+      return current?{kind:'demo',name:current}:error('Name a movement, for example “Show push-ups”.');
+    }
+    const key=keyFor(label);
+    const aliases=new Map([['squat','Back squat'],['bench press','Barbell bench press'],['calf raise','Standing Calf Raise'],['lateral raise','Dumbbell lateral raise'],['bicep curl','Dumbbell curl'],['shoulder press','Dumbbell shoulder press'],['pushup','Push-up'],['regular pushup','Push-up'],['standard pushup','Push-up'],['pullup','Pull-up'],['chinup','Chin-up']]);
+    const name=names.find(n=>keyFor(n)===key)||aliases.get(key)||studioNames.find(n=>keyFor(n)===key);
+    if(name)return {kind:'demo',name};
+    return explicit||/^(open|play|demonstrate) /.test(s)?error('I couldn’t match that request. Try “Show me push-ups” or “Open Train”.'):null;
+  }
+  let dismissStudio;
+  async function runLocal(cmd){
+    if(!active()||cmd.kind==='error')return cmd.label;
+    if(cmd.kind==='demo'){
+      const uid=owner,rev=epoch;
+      try{
+        const lib=await import('./exercises/registry.js?v=studio2');
+        if(!active()||uid!==owner||rev!==epoch)return '';
+        const spec=lib.exerciseDemo('',cmd.name);
+        if(!spec)return 'No Studio demo is available for '+cmd.name+'. Try another exercise.';
+        dismissStudio?.();
+        const modal=el('dialog',document.body);modal.id='gfQuickDemo';
+        modal.setAttribute('aria-label',cmd.name+' demo');
+        const head=el('div',modal,'demoHead');
+        el('strong',head,'',cmd.name);
+        const close=btn(head,'Close',()=>modal.close());
+        const target=el('div',modal,'demoPlayer');
+        let viewer;
+        dismissStudio=()=>{dismissStudio=null;viewer?.dispose();modal.remove()};
+        modal.onclose=dismissStudio;
+        modal.showModal();close.focus();
+        viewer=lib.mountExerciseViewer(target,{...spec,profileGender:S.p?.sex==='f'?'f':'m',account:uid});
+        return 'Showing '+cmd.name+'.';
+      }catch{dismissStudio?.();return 'Could not load Studio. Check your connection and try again.'}
+    }
+    const result=cmd.kind==='stop'&&left<=0?'No timer is running.':cmd.label;
+    window.gfVoice?.close();dialog.close();
+    if(cmd.kind==='timer')rest(cmd.n);
+    else if(cmd.kind==='stop')$('s').click();
+    else if(cmd.kind==='nav')goTab(cmd.tab);
+    return result;
+  }
   function startVoice(){
     if(!active()||busy||!window.gfVoice)return;
     const version=epoch;
@@ -160,7 +254,7 @@
     }
     const exit=()=>{window.gfVoice.close();dialog.close()};
     window.gfVoice.open({
-      active:valid,lang,stats,disclosure:T(21),canAsk:()=>valid()&&!!q?.available&&q.chat>0&&!busy&&navigator.onLine,
+      active:valid,identify,runLocal,lang,stats,disclosure:T(21),canAsk:()=>valid()&&!!q?.available&&q.chat>0&&!busy&&navigator.onLine,
       timer:n=>{if(valid()){exit();rest(n)}},
       go:(tab,name)=>{if(valid()){exit();leave(tab,name)}},
       complete:before=>{
@@ -185,6 +279,7 @@
     });
   }
   function reset() {
+    dismissStudio?.();
     window.gfVoice?.close();
     epoch++;
     owner = "";
@@ -566,8 +661,9 @@
       }
       if (!q.available || !q[mode])
         el("small", foot, "", !q.available ? T(35) : T(18));
-      else {
+      if(mode==="chat"||(q.available&&q[mode])) {
         const row = el("div", foot, "row");
+        const canSend=()=>mode==="chat"?(!!identify(draftText)||(consent&&q.available&&q.chat>0)):(consent&&photo);
         if (mode === "chat") {
           const field = el("textarea", row);
           field.rows = 2;
@@ -575,10 +671,10 @@
           field.placeholder = T(4);
           field.value = draftText;
           field.dir = "auto";
-          field.oninput = () => (draftText = field.value);
+          field.oninput = () => { draftText = field.value; submit.disabled=!canSend() };
         }
-        btn(row, mode === "chat" ? T(5) : T(8), ask, "hot").disabled =
-          !consent || (mode === "scan" && !photo);
+        const submit=btn(row, mode === "chat" ? T(5) : T(8), ask, "hot");
+        submit.disabled=!canSend();
       }
     }
     el("div", foot, "msg", busy ? T(19) : info).setAttribute("role", "status");
@@ -607,7 +703,17 @@
   function ask() {
     const kind = mode,
       input = mode === "chat" ? draftText.trim() : photo;
-    if (!input || !consent) return;
+    if(!input||busy||!active())return;
+    const command=kind==="chat"&&identify(input);
+    if(command){
+      draftText="";
+      task(async current=>{
+        const answer=await runLocal(command);
+        if(current()&&answer)history=[...history,{question:input,answer}].slice(-12);
+      });
+      return;
+    }
+    if(!consent||!q.available||!q[kind])return;
     task(async (current) => {
       const id = crypto.randomUUID();
       const r = await api({ op: "ask", input, kind, id, lang, consent });
