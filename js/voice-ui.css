@@ -1,8 +1,9 @@
-#gfVoice{box-sizing:border-box;position:fixed;inset:0;margin:auto;display:flex;flex-direction:column;background:radial-gradient(ellipse at top,#362116,transparent 45%),#101115;border:1px solid #414145;border-radius:25px;color:#fff;width:min(95vw,420px);max-width:96vw;max-height:91dvh;overflow:auto;padding:14px;font:15px/1.4 system-ui;color-scheme:dark;text-align:center}
+#gfVoice{box-sizing:border-box;position:fixed;inset:0;margin:auto;background:radial-gradient(ellipse at top,#362116,transparent 45%),#101115;border:1px solid #414145;border-radius:25px;color:#fff;width:min(95vw,420px);max-width:96vw;max-height:91dvh;overflow:auto;padding:14px;font:15px/1.4 system-ui;color-scheme:dark;text-align:center}
 #gfVoice::backdrop{background:#060609cc}
+#gfVoice[open]{display:flex;flex-direction:column}
 #gfVoice *{box-sizing:border-box}
 #gfVoice .vr{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0}
-#gfVoice .vr:first-child{justify-content:space-between;margin:0 0 8px}
+#gfVoice .vr:first-child{justify-content:space-between;margin:0 0 8px;position:sticky;top:0;z-index:3;background:#101115;padding:6px 0 8px;border-bottom:1px solid #ffffff10}
 #gfVoice strong{font-size:16px;color:#ff943e}
 #gfVoice small{display:block;color:#c1c3ce;font-size:12px;margin:6px 0}
 #gfVoice .help{color:#8b8d99;font-size:11px;margin-top:10px}
@@ -29,6 +30,11 @@
 #gfVoice .vr:first-child select{width:106px;padding:9px}#gfVoice .vr:first-child button{min-width:42px;font-size:20px;padding:6px}#gfVoice .vr:first-child{gap:4px}#gfVoice .vr:first-child strong{font-size:16px}
 #gfVoice .vr[hidden]{display:none!important}
 #gfVoice label{margin:8px 0}
+@media (max-width:640px),(max-height:720px) and (pointer:coarse){
+#gfVoice{inset:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:0;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+#gfVoice .orb{width:92px;height:92px}
+#gfVoice .vhist{max-height:none}
+}
 #gfVoice button:focus-visible{outline:3px solid #ffac60;outline-offset:2px}
 #gfVoice .ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 12px;border-radius:14px}
 #gfVoice .ib svg{width:17px;height:17px;flex:none}
@@ -55,7 +61,9 @@
 #gfQuickDemo .demoHead button{background:#30333c;color:#fff;padding:10px 16px;width:auto;min-height:44px;border:0;border-radius:14px;cursor:pointer}
 #gfVoice .vr[hidden]{display:none!important}
 
-#gfVoice .vhist{display:flex;flex-direction:column;gap:6px;margin:8px 0;flex:1 1 auto;min-height:130px;max-height:46dvh;overflow:auto;text-align:start;scrollbar-width:thin}
+#gfVoice>*{flex:none}
+#gfVoice .vhist{display:flex;flex-direction:column;gap:6px;margin:8px 0;flex:1 1 auto;min-height:120px;overflow:auto;text-align:start;scrollbar-width:thin}
+#gfVoice .vhist[hidden]{display:none}
 #gfVoice .vmsg{padding:8px 12px;border-radius:14px;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 2px #0006}
 #gfVoice .vmsg.you{background:#ff791f;color:#1d1006;align-self:flex-end;border-bottom-right-radius:4px;max-width:86%;font-weight:600}
 #gfVoice .vmsg.coach{background:#26282f;border:1px solid #3a3d47;align-self:flex-start;border-bottom-left-radius:4px;max-width:92%}
