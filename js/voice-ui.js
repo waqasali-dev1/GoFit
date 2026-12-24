@@ -219,7 +219,7 @@
      let r=rec;rec=null;
      if(!r)return;
      clearTimeout(r.timer);r.stream?.getTracks().forEach(t=>t.stop());
-     r.node?.disconnect();r.ctx.close().catch(()=>{});orb.style.removeProperty('--level');
+     r.node?.disconnect();r.input?.disconnect();if(r.own)r.ctx.close().catch(()=>{});orb.style.removeProperty('--level');
      localize();lock(false);
    }
    let hold=null,prior=null;
@@ -253,8 +253,10 @@
      clear();field.value='';lock(true);status.textContent='Waiting for microphone…';
      let r;
      try{
-       const ctx=new AudioContext();r=rec={ctx,parts:[],peak:0,count:0};
-       await ctx.resume();if(rec!==r)return;
+       const own=!context,ctx=context||(context=new AudioContext());r=rec={ctx,parts:[],peak:0,count:0,own};
+       await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,1200))]);
+       if(ctx.state!=='running'){try{const u=new SpeechSynthesisUtterance('');u.volume=0;synth?.speak(u);await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,800))])}catch{}}
+       if(rec!==r)return;
        const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,noiseSuppression:true,echoCancellation:true}});
        if(rec!==r){stream.getTracks().forEach(t=>t.stop());return}
        r.stream=stream;
