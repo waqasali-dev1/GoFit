@@ -4,7 +4,7 @@
  const make=(parent,tag,cls='',text='')=>{
    const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
  };
- let panel=null,embedded=false,built=false,currentApp=null;
+ let panel=null,embedded=false,chatEmbed=false,built=false,currentApp=null;
  // One playback channel. Keep action acknowledgements alive when switching tabs.
  const synth=window.speechSynthesis;
  const VKEY='gofit-voice-log';
@@ -87,8 +87,8 @@
    tryVoice(0);
  }
  let shutdown=()=>{};
- window.gfVoice={close:()=>shutdown(),open(app,host){
-   embedded=!!host;
+ window.gfVoice={close:()=>shutdown(),open(app,host,chat){
+   embedded=!!host;chatEmbed=!!chat;
    if(built&&currentApp===app){if(host)host.appendChild(panel);return}
    silence();prime();
    panel?.remove();
@@ -119,7 +119,8 @@
    const select=make(top,'select');select.setAttribute('aria-label','Voice language');
    for(const [code,name] of Object.entries({auto:'Auto',en:'English',ar:'العربية',ur:'اردو',ru:'Roman Urdu'}))select.add(new Option(name,code));
    select.value=language;
-   button(top,'×',()=>shutdown(),'xbtn').setAttribute('aria-label','Close voice');
+   const xbtn=button(top,'×',()=>shutdown(),'xbtn');xbtn.setAttribute('aria-label','Close voice');
+   if(chatEmbed)xbtn.hidden=true;
    const status=make(panel,'div','status','Talk to Coach');
    status.setAttribute('role','status');
    const orb=button(panel,ic('mic'),'','orb micorb');orb.hidden=true;orb.setAttribute('aria-label','Hold to talk');
@@ -158,6 +159,8 @@
      resetEngine();await caches.delete(cache);remove.hidden=true;setup.innerHTML=lb('bolt','Enable');status.textContent='Model removed';
    },'soft ib');remove.hidden=true;
    const help=make(panel,'small','help','On-device Whisper · ~65 MB once · audio stays on this device.');
+   const chatOnly=[automatic,notice,vhist,field,actions,examples,note,consent,send,help];
+   if(chatEmbed)for(const e of chatOnly)e.hidden=true;
    function localize(){
      let ar=language==='ar',ur=language==='ur',ru=language==='ru';
      panel.dir=ar||ur?'rtl':'ltr';
@@ -170,6 +173,7 @@
    function clear(){
      examples.hidden=false;pending=null;run.innerHTML=lb('play','Run');actions.hidden=true;consent.hidden=send.hidden=true;
      check.checked=false;note.textContent='Commands run on-device. Questions use one Coach message.';stopSpeech();
+     if(chatEmbed)for(const e of chatOnly)e.hidden=true;
    }
    function lock(b){
      locked=b;
@@ -188,10 +192,13 @@
    function execute(label,fn){
       const on=!muted;
       const ok=fn();
-      if(on)playReply(ok===false?'Your plan changed. Check the workout.':label,/[\u0600-\u06ff]/.test(label)?(language==='ar'||detected==='ar'?'ar':'ur'):'en',()=>{});
+      const msg=ok===false?'Your plan changed. Check the workout.':label;
+      if(chatEmbed)app.voiceReply?.('',msg);
+      if(on)playReply(msg,/[\u0600-\u06ff]/.test(label)?(language==='ar'||detected==='ar'?'ar':'ur'):'en',()=>{});
    }
    function answer(text){
      const q=field.value.trim();
+     if(chatEmbed){app.voiceReply?.(q,text);speak(text);status.textContent='Coach';return}
      if(q)make(vhist,'div','vmsg you',q);
      const b=make(vhist,'div','vmsg coach',text);b.dir='auto';
      vlog.push({q:q,a:text});if(vlog.length>20)vlog.splice(0,vlog.length-20);saveLog();
@@ -345,6 +352,7 @@
      }
      status.textContent='Review your question';
      if(!app.canAsk())return answer('Coach messages unavailable. Local commands still work.');
+     if(chatEmbed){check.checked=true;return ask()}
      if(fromMic&&auto.checked&&!/\b(?:timer|mark set|mark my set|mark this set|open|show demo|log my|save my)\b/.test(s)){check.checked=true;return ask()}
      if(fromMic)speak('Review your question and tap Send.');
      consent.hidden=send.hidden=false;examples.hidden=true;send.disabled=true;note.textContent='Sends the text above as one Coach message.';

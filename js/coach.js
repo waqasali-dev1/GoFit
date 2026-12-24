@@ -280,6 +280,11 @@
           if(!b||b.classList.contains('d'))return false;
           b.click();return !!S.c[now.key]?.[now.set];
         },
+        voiceReply:(q,a)=>{
+          if(!valid())return;
+          history=[...history,{question:q||"",answer:a}].slice(-12);
+          if(dialog.open)render();
+        },
         ask:async(input,lang)=>{
           if(!valid()||busy||!q?.chat||!q.available)throw Error();
           busy=true;
@@ -293,7 +298,7 @@
         }
       };
     }
-    window.gfVoice.open(voiceApp,host);
+    window.gfVoice.open(voiceApp,host,true);
   }
   function reset() {
     dismissStudio?.();
@@ -568,11 +573,10 @@
     for (let [m, l] of [
       ["chat", T(2)],
       ["scan", T(3)],
-      ["voice", ["Voice","Voice","صوت","آواز","Voice"][langs.indexOf(lang)]],
     ])
       btn(
         tabs,
-        m === "voice" ? l : l + " · " + q[m],
+        l + " · " + q[m],
         () => {
           mode = m;
           info = "";
@@ -597,6 +601,7 @@
       foot = el("footer", dialog);
     if (mode === "chat") {
       cards(body);
+      ensureVoice(el("div", body, "vhost chatv"));
       for (let msg of history) {
         if (msg.question)
           el("div", body, "cardAI mine", msg.question).dir = "auto";
@@ -635,12 +640,10 @@
         body.scrollTop = body.scrollHeight;
       }
       el("small", body, "", T(33));
-    } else if (mode === "voice") {
-      ensureVoice(el("div", body, "vhost"));
     } else if (items.length) review(body, foot);
     else {
       const dz = el("div", body, "scanDz");
-      el("div", dz, "scanIco", ic("scan"));
+      const ico=el("div",dz,"scanIco");ico.innerHTML=ic("scan");
       el("strong", dz, "", T(1));
       el("small", dz, "", T(28));
       if (q.available && q.scan > 0)
@@ -670,7 +673,7 @@
         }, "lite");
       }
     }
-    if (mode !== "voice" && (mode === "chat" || !items.length)) {
+    if (mode === "chat" || !items.length) {
       if (!consent) {
         const label = el("label", foot),
           check = el("input", label);
