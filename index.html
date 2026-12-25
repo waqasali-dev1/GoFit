@@ -251,7 +251,7 @@ body:has(#gload:not([hidden])){overflow:hidden}
 #gload-retry{margin-top:20px;background:#ff791c;border:0;color:#171009;border-radius:14px;padding:12px 22px;font:inherit;font-weight:750;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#gload-track:not([aria-valuenow]) #gload-fill{animation:none;width:100%;background:#674733}#gload img{display:none}#gload .load-box:before{content:"GoFit Gym";font-size:32px;font-weight:900;font-style:italic}}
 </style>
-<link rel="stylesheet" href="js/coach.css?v=97">
+<link rel="stylesheet" href="js/coach.css?v=98">
 </head><body class="quiz">
 <div id="gload">
   <div class="load-box">
@@ -721,7 +721,9 @@ $("list").innerHTML=day.e.map(function(e,j){
 var k=S.d+"-"+j,c=S.c[k]||[];
 tot+=e[1];dn+=c.filter(Boolean).length;
 var all=c.filter(Boolean).length==e[1];
-return '<div class="card ex'+(all?" done":"")+'"><div class="exh"><span class="exn">'+(j+1)+'</span><div><h3>'+esc(e[0])+'</h3><div class="meta">'+e[1]+" sets · "+esc(e[2])+" · "+restLabel(e[3])+" rest</div></div></div>"+setsHtml(e[0],k,e[1],c,e[3])+'<div class="note">'+esc(e[4])+'</div><div class="mvr"><button type="button" class="mv" data-m="'+k+'">'+(O==k?"Hide demo":"Demo &amp; muscles")+'</button><button type="button" class="mv" data-h="'+k+'">'+(HO[k]?"Hide steps":"How to do it")+'</button></div>'+(HO[k]?hw(M[S.d][j].split("|")[0],D[S.d].e[j][0]):"")+(O==k?pn(S.d,j):"")+"</div>";
+var vid='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>';
+var lst='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>';
+return '<div class="card ex'+(all?" done":"")+'"><div class="exh"><span class="exn">'+(j+1)+'</span><div><h3>'+esc(e[0])+'</h3><div class="meta">'+e[1]+" sets · "+esc(e[2])+" · "+restLabel(e[3])+" rest</div></div></div>"+setsHtml(e[0],k,e[1],c,e[3])+'<div class="note">'+esc(e[4])+'</div><div class="mvr"><button type="button" class="mv" data-m="'+k+'">'+vid+(O==k?"Hide demo":"Demo &amp; muscles")+'</button><button type="button" class="mv" data-h="'+k+'">'+lst+(HO[k]?"Hide steps":"How to do it")+'</button></div>'+(HO[k]?hw(M[S.d][j].split("|")[0],D[S.d].e[j][0]):"")+(O==k?pn(S.d,j):"")+"</div>";
 }).join("");
 $("pb").style.width=(tot?dn/tot*100:0)+"%";
 if(O){if($("demo3d"))mountTrainDemo();else if($("av"))an(M[S.d][+O.split("-")[1]].split("|")[0])}else cancelAnimationFrame(raf);
@@ -1920,7 +1922,7 @@ if(new URLSearchParams(location.search).get('coach')==='check'){
  line.textContent='GoFit AI v95 • Waiting for js/coach.js. If this stays here, check that file in the Pages deployment.';
 }
 </script>
-<link rel="stylesheet" href="js/voice-ui.css?v=10">
-<script src="js/voice-ui.js?v=11"></script>
-<script src="js/coach.js?v=98-merge"></script>
+<link rel="stylesheet" href="js/voice-ui.css?v=11">
+<script src="js/voice-ui.js?v=12"></script>
+<script src="js/coach.js?v=99-lang"></script>
 </body></html>

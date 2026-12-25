@@ -4,7 +4,7 @@
  const make=(parent,tag,cls='',text='')=>{
    const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
  };
- let panel=null,embedded=false,chatEmbed=false,built=false,currentApp=null;
+ let panel=null,embedded=false,chatEmbed=false,built=false,currentApp=null,ctl=null;
  // One playback channel. Keep action acknowledgements alive when switching tabs.
  const synth=window.speechSynthesis;
  const VKEY='gofit-voice-log';
@@ -94,7 +94,7 @@
    tryVoice(0);
  }
  let shutdown=()=>{};
- window.gfVoice={close:()=>shutdown(),open(app,host,chat){
+ window.gfVoice={close:()=>shutdown(),setLang:c=>ctl?.setLang(c),open(app,host,chat){
    embedded=!!host;chatEmbed=!!chat;
    if(built&&currentApp===app){if(host)host.appendChild(panel);return}
    silence();prime();
@@ -106,7 +106,7 @@
    panel.replaceChildren();
    const row=(host=panel)=>make(host,'div','vr');
    function button(host,label,fn,style=''){const b=make(host,'button',style);if(label){if(label.charAt(0)==='<')b.innerHTML=label;else b.textContent=label}b.type='button';b.onclick=fn;return b;}
-   let worker,rec,ready=false,locked=false,disposed=false,language='en',detected='',last='',pending,watch,ticket=0;
+   let worker,rec,ready=false,locked=false,disposed=false,language=(()=>{try{const v=localStorage.getItem('gofit-coach-lang');return['auto','en','ar','ur','ru'].includes(v)?v:'en'}catch{return'en'}})(),detected='',last='',pending,watch,ticket=0;
    const IC={
      mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="22"/></svg>',
      vol:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>',
@@ -375,13 +375,14 @@
      finally{if(!disposed)lock(false)}
    }
    field.oninput=()=>{clear();actions.hidden=!field.value.trim();run.innerHTML=app.identify(field.value)?lb('play','Run'):lb('next','Continue');status.textContent='Review your words'};check.onchange=()=>send.disabled=!check.checked;
-   select.onchange=()=>{language=select.value;detected='';clear();localize()};
+   select.onchange=()=>{language=select.value;detected='';try{localStorage.setItem('gofit-coach-lang',language)}catch{}clear();localize()};
+   ctl={setLang(c){if(!['auto','en','ar','ur','ru'].includes(c)||disposed)return;language=c;select.value=c;detected='';clear();localize()}};
    function hide(){if(document.hidden)shutdown()}
    shutdown=()=>{
      if(disposed)return;
      disposed=true;window.removeEventListener('blur',blur);ticket++;release();resetEngine();stopSpeech();
      document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',shutdown);
-     panel?.close?.();panel?.remove();panel?.replaceChildren();if(panel)panel.oncancel=null;built=false;currentApp=null;embedded=false;shutdown=()=>{};
+     panel?.close?.();panel?.remove();panel?.replaceChildren();if(panel)panel.oncancel=null;built=false;currentApp=null;embedded=false;ctl=null;shutdown=()=>{};
    };
    document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',shutdown);
    if(!embedded)panel.oncancel=e=>{e.preventDefault();shutdown()};

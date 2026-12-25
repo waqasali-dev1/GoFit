@@ -133,7 +133,14 @@
     "Suggest a high-protein meal with ingredients and portions.|اقترح وجبة غنية بالبروتين مع المكونات والكميات.|زیادہ پروٹین والے کھانے کے اجزا اور مقدار بتائیں۔|High protein meal ki ingredients aur quantity bata dein.",
   );
   const langs = ["auto", "en", "ar", "ur", "ru"];
-  let lang = "auto",
+  let lang = (() => {
+    try {
+      const v = localStorage.getItem("gofit-coach-lang");
+      return ["auto", "en", "ar", "ur", "ru"].includes(v) ? v : "auto";
+    } catch (e) {
+      return "auto";
+    }
+  })(),
     owner = "",
     q = null,
     mode = "chat",
@@ -307,7 +314,6 @@
     owner = "";
     q = null;
     history = [];
-    lang = "auto";
     info = draftText = "";
     consent = busy = false;
     clearScan();
@@ -566,6 +572,10 @@
     select.value = lang;
     select.onchange = () => {
       lang = select.value;
+      try {
+        localStorage.setItem("gofit-coach-lang", lang);
+      } catch (e) {}
+      window.gfVoice?.setLang?.(lang);
       render();
     };
     btn(top, "×", () => dialog.close()).setAttribute("aria-label", T(24));

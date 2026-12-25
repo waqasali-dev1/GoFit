@@ -1,13 +1,13 @@
-#gfVoice{box-sizing:border-box;position:fixed;inset:0;margin:auto;background:radial-gradient(ellipse at top,#362116,transparent 45%),#101115;border:1px solid #414145;border-radius:25px;color:#fff;width:min(95vw,420px);max-width:96vw;max-height:91dvh;overflow:auto;padding:14px;font:15px/1.4 system-ui;color-scheme:dark;text-align:center}
-#gfVoice::backdrop{background:#060609cc}
+#gfVoice{box-sizing:border-box;position:fixed;inset:0;margin:auto;background:radial-gradient(ellipse at top,var(--cglow),transparent 45%),var(--cbg);border:1px solid var(--cbrd);border-radius:25px;color:var(--ctx);width:min(95vw,420px);max-width:96vw;max-height:91dvh;overflow:auto;padding:14px;font:15px/1.4 system-ui;text-align:center}
+#gfVoice::backdrop{background:var(--cbdrop)}
 #gfVoice[open]{display:flex;flex-direction:column}
 #gfVoice *{box-sizing:border-box}
 #gfVoice .vr{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0}
-#gfVoice .vr:first-child{justify-content:space-between;margin:0 0 8px;position:sticky;top:0;z-index:3;background:#101115;padding:6px 0 8px;border-bottom:1px solid #ffffff10}
-#gfVoice strong{font-size:16px;color:#ff943e}
-#gfVoice small{display:block;color:#c1c3ce;font-size:12px;margin:6px 0}
-#gfVoice .help{color:#8b8d99;font-size:11px;margin-top:10px}
-#gfVoice button,#gfVoice select,#gfVoice textarea{color:#fff;background:#292a32;font:600 14px/1.35 system-ui;min-height:44px;padding:10px 13px;border:0;border-radius:15px;width:auto;cursor:pointer}
+#gfVoice .vr:first-child{justify-content:space-between;margin:0 0 8px;position:sticky;top:0;z-index:3;background:var(--cbg);padding:6px 0 8px;border-bottom:1px solid var(--cln)}
+#gfVoice strong{font-size:16px;color:var(--cacc1)}
+#gfVoice small{display:block;color:var(--cmut);font-size:12px;margin:6px 0}
+#gfVoice .help{color:var(--cmut2);font-size:11px;margin-top:10px}
+#gfVoice button,#gfVoice select,#gfVoice textarea{color:var(--ctx);background:var(--cbtn);font:600 14px/1.35 system-ui;min-height:44px;padding:10px 13px;border:0;border-radius:15px;width:auto;cursor:pointer}
 #gfVoice textarea{width:100%;font-weight:400;cursor:text;resize:vertical;margin-top:10px;min-height:46px}
 #gfVoice button.accent{background:#ff791f;color:#1d1006;padding:13px 22px}
 #gfVoice button:disabled{opacity:.46}
@@ -17,13 +17,13 @@
 #gfVoice .micorb:before{display:none}
 #gfVoice .micorb svg{width:36px;height:36px;color:#231406}
 #gfVoice .micorb[hidden]{display:none!important}
-#gfVoice .miccap{color:#8b8d99;font-size:12px;margin:-4px 0 2px;min-height:15px}
+#gfVoice .miccap{color:var(--cmut2);font-size:12px;margin:-4px 0 2px;min-height:15px}
 #gfVoice .playing{animation:gfTalk .85s ease-in-out infinite alternate}
 @keyframes gfTalk{to{transform:scale(1.12)}}
 @media(prefers-reduced-motion:reduce){#gfVoice .orb{animation:none;transform:none}}
-#gfVoice .response{background:#22242a;padding:13px;border-radius:15px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start;font-size:14px}
+#gfVoice .response{background:var(--ccard);padding:13px;border-radius:15px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start;font-size:14px}
 #gfVoice .status{font-weight:700;font-size:16px;margin:2px 0 0}
-#gfVoice button.soft{font-size:13px;background:#ffffff0e;color:#dedee6}
+#gfVoice button.soft{font-size:13px;background:var(--csoft);color:var(--csofttx)}
 #gfVoice progress{accent-color:#ff791f;width:85%;height:8px}
 #gfVoice label{display:flex;align-items:center;gap:9px;font-size:12px;text-align:start}
 #gfVoice input{width:19px;flex-shrink:0}
@@ -48,17 +48,17 @@
 #gfVoice .xbtn{min-width:42px;min-height:42px;font-size:22px;line-height:1;padding:4px 10px}
 #gfVoice [aria-pressed]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #gfVoice button[aria-pressed=true]{background:#ffb370;box-shadow:0 0 0 4px #ff781f42}
-#gfVoice .autoSend{padding:10px 12px;background:#ffffff0a;border-radius:14px}
+#gfVoice .autoSend{padding:10px 12px;background:var(--csoft);border-radius:14px}
 #gfVoice label input{height:20px;accent-color:#ff791f}
 #gfVoice .notice{text-align:start}
-#gfVoice .vr:has([aria-pressed]){position:sticky;top:0;z-index:1;background:#151519;border-radius:18px;padding:8px;margin-top:0}
+#gfVoice .vr:has([aria-pressed]){position:sticky;top:0;z-index:1;background:var(--cdz);border-radius:18px;padding:8px;margin-top:0}
 #gfVoice .vr:has([aria-pressed]) button{font-size:13px;padding:9px}
 
 #gfQuickDemo{margin:auto;inset:0;position:fixed;padding:0 10px 12px;background:#11141a;border:1px solid #42464c;color:white;border-radius:20px;box-sizing:border-box;width:min(97vw,660px);max-width:98vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;font:15px system-ui}
 #gfQuickDemo::backdrop{background:#090a0ee8}
 #gfQuickDemo .demoHead{display:flex;justify-content:space-between;align-items:center;background:#11141a;padding:10px;position:sticky;top:0;z-index:5;gap:10px}
 #gfQuickDemo .demoHead strong{font-size:18px;color:#ff973f}
-#gfQuickDemo .demoHead button{background:#30333c;color:#fff;padding:10px 16px;width:auto;min-height:44px;border:0;border-radius:14px;cursor:pointer}
+#gfQuickDemo .demoHead button{background:#30333c;color:var(--ctx);padding:10px 16px;width:auto;min-height:44px;border:0;border-radius:14px;cursor:pointer}
 #gfVoice .vr[hidden]{display:none!important}
 
 #gfVoice>*{flex:none}
@@ -66,7 +66,7 @@
 #gfVoice .vhist[hidden]{display:none}
 #gfVoice .vmsg{padding:8px 12px;border-radius:14px;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 2px #0006}
 #gfVoice .vmsg.you{background:#ff791f;color:#1d1006;align-self:flex-end;border-bottom-right-radius:4px;max-width:86%;font-weight:600}
-#gfVoice .vmsg.coach{background:#26282f;border:1px solid #3a3d47;align-self:flex-start;border-bottom-left-radius:4px;max-width:92%}
+#gfVoice .vmsg.coach{background:var(--ccard);border:1px solid var(--cln);align-self:flex-start;border-bottom-left-radius:4px;max-width:92%}
 
 #gfVoice.vframe{position:static;inset:auto;width:100%;max-width:none;height:auto;max-height:none;border:0;border-radius:0;background:transparent;padding:0;overflow:visible;display:flex;flex-direction:column}
 #gfVoice.vframe .vr:first-child{position:static;padding:0;border-bottom:0}

@@ -1,3 +1,99 @@
+/* Theme-aware tokens for Coach/Voice dialogs (dark defaults, light overrides) */
+:root {
+  --cbg: #111216;
+  --cbrd: #36363b;
+  --ctx: #fff;
+  --cmut: #d2d3dd;
+  --cmut2: #9a9ba6;
+  --cbtn: #292b31;
+  --cbtn2: #363940;
+  --ccard: #21232a;
+  --cmine: #512c14;
+  --chead: #191a1f;
+  --cfield: #121318;
+  --clin: #464851;
+  --cdz: #15171d;
+  --cdzline: #3a3d47;
+  --cln: #2c2e37;
+  --csum: #241a10;
+  --cimg: #090a0c;
+  --clabel: #ddd;
+  --cacc1: #ff953e;
+  --cacc2: #ff963e;
+  --cacc3: #ffc89b;
+  --cacc4: #ffb781;
+  --cbdrop: #07080bbf;
+  --cqbg: #2a1c0e;
+  --cqln: #4a2c12;
+  --cglow: #362116;
+  --csoft: #ffffff0e;
+  --csofttx: #dedee6;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --cbg: #ffffff;
+  --cbrd: #e8eaed;
+  --ctx: #101010;
+  --cmut: #6b7280;
+  --cmut2: #8a8f98;
+  --cbtn: #eef0f3;
+  --cbtn2: #e2e5ea;
+  --ccard: #f4f6f7;
+  --cmine: #ffe9d6;
+  --chead: #ffffff;
+  --cfield: #f4f6f7;
+  --clin: #e8eaed;
+  --cdz: #f7f8f9;
+  --cdzline: #dfe3e8;
+  --cln: #e8eaed;
+  --csum: #fff1e6;
+  --cimg: #f4f6f7;
+  --clabel: #374151;
+  --cacc1: #d95f00;
+  --cacc2: #d95f00;
+  --cacc3: #8a4b12;
+  --cacc4: #b45309;
+  --cbdrop: #10101055;
+  --cqbg: #fff1e6;
+  --cqln: #ffd9b8;
+  --cglow: #ffe3cc;
+  --csoft: #0000000d;
+  --csofttx: #374151;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --cbg: #ffffff;
+    --cbrd: #e8eaed;
+    --ctx: #101010;
+    --cmut: #6b7280;
+    --cmut2: #8a8f98;
+    --cbtn: #eef0f3;
+    --cbtn2: #e2e5ea;
+    --ccard: #f4f6f7;
+    --cmine: #ffe9d6;
+    --chead: #ffffff;
+    --cfield: #f4f6f7;
+    --clin: #e8eaed;
+    --cdz: #f7f8f9;
+    --cdzline: #dfe3e8;
+    --cln: #e8eaed;
+    --csum: #fff1e6;
+    --cimg: #f4f6f7;
+    --clabel: #374151;
+    --cacc1: #d95f00;
+    --cacc2: #d95f00;
+    --cacc3: #8a4b12;
+    --cacc4: #b45309;
+    --cbdrop: #10101055;
+    --cqbg: #fff1e6;
+    --cqln: #ffd9b8;
+    --cglow: #ffe3cc;
+    --csoft: #0000000d;
+    --csofttx: #374151;
+    color-scheme: light;
+  }
+}
 .gfBar {
   display: flex;
   align-items: center;
@@ -8,8 +104,8 @@
 .gfBar button,
 #gfCoach button {
   border: 0;
-  background: #292b31;
-  color: #fff;
+  background: var(--cbtn);
+  color: var(--ctx);
   padding: 12px 15px;
   border-radius: 16px;
   font: bold 14px/1.3 system-ui;
@@ -35,16 +131,15 @@
   inset: 0;
   margin: auto;
   padding: 0;
-  border: 1px solid #36363b;
+  border: 1px solid var(--cbrd);
   border-radius: 26px;
-  color: #fff;
-  background: #111216;
+  color: var(--ctx);
+  background: var(--cbg);
   width: min(95vw, 500px);
   max-width: none;
   height: min(88vh, 840px);
   height: min(89dvh, 840px);
   max-height: 94%;
-  color-scheme: dark;
   font: 15px/1.48 system-ui;
   box-shadow: 0 24px 90px #0008;
   overflow: hidden;
@@ -54,7 +149,7 @@
   flex-direction: column;
 }
 #gfCoach::backdrop {
-  background: #07080bbf;
+  background: var(--cbdrop);
   backdrop-filter: blur(4px);
 }
 body:has(#gfCoach[open]) {
@@ -66,11 +161,18 @@ body:has(#gfCoach[open]) {
 #gfCoach header,
 #gfCoach footer {
   padding: 14px 16px;
-  background: #191a1f;
+  background: var(--chead);
 }
 #gfCoach header {
   background:
-    radial-gradient(ellipse at top left, #603216, transparent 70%), #1a1b20;
+    radial-gradient(ellipse at top left, #ff8a3d2e, transparent 70%), var(--chead);
+}
+#gfCoach header .row:first-child > button {
+  background: var(--cbtn2);
+  border: 1px solid var(--clin);
+  min-width: 46px;
+  font-size: 19px;
+  flex: none;
 }
 #gfCoach .row {
   display: flex;
@@ -81,7 +183,7 @@ body:has(#gfCoach[open]) {
 #gfCoach .title {
   font: bold 19px system-ui;
   flex: auto;
-  color: #ff953e;
+  color: var(--cacc1);
 }
 #gfCoach .scroll {
   flex: 1;
@@ -94,25 +196,25 @@ body:has(#gfCoach[open]) {
   padding: 14px;
   margin-bottom: 12px;
   border-radius: 20px;
-  background: #21232a;
+  background: var(--ccard);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 #gfCoach .mine {
-  background: #512c14;
+  background: var(--cmine);
   margin-inline-start: 12%;
 }
 #gfCoach .cardAI button {
-  background: #363940;
+  background: var(--cbtn2);
 }
 #gfCoach small {
-  color: #d2d3dd;
+  color: var(--cmut);
   font-size: 13px;
   display: block;
   margin: 5px 0;
 }
 #gfCoach strong {
-  color: #ff963e;
+  color: var(--cacc2);
   font-size: 17px;
   display: block;
   margin: 3px 0 8px;
@@ -126,9 +228,9 @@ body:has(#gfCoach[open]) {
 #gfCoach select {
   padding: 10px;
   font: 16px system-ui;
-  background: #121318;
-  border: 1px solid #464851;
-  color: white;
+  background: var(--cfield);
+  border: 1px solid var(--clin);
+  color: var(--ctx);
   border-radius: 12px;
   min-width: 0;
   width: 100%;
@@ -155,7 +257,7 @@ body:has(#gfCoach[open]) {
 #gfCoach label {
   display: block;
   font-size: 13px;
-  color: #ddd;
+  color: var(--clabel);
   flex: 1;
   min-width: 0;
   letter-spacing: normal;
@@ -175,11 +277,11 @@ body:has(#gfCoach[open]) {
   height: 190px;
   object-fit: contain;
   border-radius: 12px;
-  background: #090a0c;
+  background: var(--cimg);
   margin: 8px 0;
 }
 #gfCoach .msg {
-  color: #ffc89b;
+  color: var(--cacc3);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
@@ -192,7 +294,7 @@ body:has(#gfCoach[open]) {
   padding-bottom: 8px;
 }
 #gfCoach .lite {
-  color: #ffb781;
+  color: var(--cacc4);
   background: transparent;
   padding: 5px;
 }
@@ -243,11 +345,11 @@ body:has(#gfCoach[open]) {
 
 /* ---- Scan tab ---- */
 #gfCoach .scanDz {
-  border: 2px dashed #3a3d47;
+  border: 2px dashed var(--cdzline);
   border-radius: 22px;
   padding: 28px 16px 20px;
   text-align: center;
-  background: #15171d;
+  background: var(--cdz);
 }
 #gfCoach .scanIco svg {
   width: 46px;
@@ -262,15 +364,15 @@ body:has(#gfCoach[open]) {
 #gfCoach .scanDz small {
   display: block;
   margin-top: 4px;
-  color: #9a9ba6;
+  color: var(--cmut2);
   line-height: 1.45;
 }
 #gfCoach .scanQuota {
   display: inline-block;
   margin-top: 12px;
-  background: #2a1c0e;
+  background: var(--cqbg);
   color: #ffb273;
-  border: 1px solid #4a2c12;
+  border: 1px solid var(--cqln);
   padding: 5px 13px;
   border-radius: 999px;
   font-size: 12px;
@@ -297,7 +399,7 @@ body:has(#gfCoach[open]) {
 }
 #gfCoach .scanPrev img {
   border-radius: 16px;
-  border: 1px solid #2c2e37;
+  border: 1px solid var(--cln);
 }
 #gfCoach .scanPrev.busy img {
   opacity: 0.55;
@@ -328,13 +430,13 @@ body:has(#gfCoach[open]) {
   border-radius: 14px;
   float: right;
   margin: 0 0 8px 12px;
-  border: 1px solid #2c2e37;
+  border: 1px solid var(--cln);
 }
 #gfCoach .kcalBadge {
   display: inline-block;
-  background: #2a1c0e;
+  background: var(--cqbg);
   color: #ffb273;
-  border: 1px solid #4a2c12;
+  border: 1px solid var(--cqln);
   border-radius: 999px;
   padding: 4px 11px;
   font-size: 12px;
@@ -360,12 +462,12 @@ body:has(#gfCoach[open]) {
   justify-content: center;
   flex-wrap: wrap;
   gap: 6px 14px;
-  background: #241a10;
-  border: 1px solid #4a2c12;
+  background: var(--csum);
+  border: 1px solid var(--cqln);
   padding: 12px 14px;
   border-radius: 14px;
   font-size: 13px;
-  color: #cfd0d8;
+  color: var(--cmut);
 }
 #gfCoach .sum b {
   color: #ffb273;
@@ -390,8 +492,8 @@ body:has(#gfCoach[open]) {
   display: block;
   margin: 4px 0 10px;
   padding: 10px 12px;
-  background: #15171d;
-  border: 1px solid #2c2e37;
+  background: var(--cdz);
+  border: 1px solid var(--cln);
   border-radius: 18px;
 }
 #gfCoach .vhost.chatv .vframe .orb {
