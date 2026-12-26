@@ -1,6 +1,6 @@
 /* GoFit service worker: works offline after the first visit.
    Bump VERSION whenever you upload a new index.html so phones refresh the cache. */
-const VERSION = "gofit-v108-graphtip";
+const VERSION = "gofit-v109-netfirst";
 const CORE = [
   "js/coach.css?v=98", "js/coach.js?v=99-lang","js/voice-ui.js?v=12","js/voice-ui.css?v=11",
   "./",
@@ -64,6 +64,23 @@ self.addEventListener("fetch", (event) => {
         .catch(() =>
           caches.match("index.html").then((r) => r || caches.match("./")).then((r) => r || Response.error())
         )
+    );
+    return;
+  }
+
+  // JS modules: network-first so viewer/app code updates arrive immediately,
+  // with the saved copy as offline fallback.
+  if (url.pathname.includes("/js/")) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(VERSION).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((r) => r || Response.error()))
     );
     return;
   }
