@@ -83,7 +83,8 @@
   if (fabPos && isFinite(fabPos.x) && isFinite(fabPos.y)) {
     fab.style.right = "auto";
     fab.style.bottom = "auto";
-    fab.style.left = Math.max(8, fabPos.x) + "px";
+    fab.style.left =
+      (fabPos.x < innerWidth / 2 ? 12 : innerWidth - 68) + "px";
     fab.style.top = Math.max(8, fabPos.y) + "px";
   }
   let fabDrag = null;
@@ -106,13 +107,21 @@
     fab.style.top =
       Math.min(Math.max(8, fabDrag.t + dy), innerHeight - 64) + "px";
   });
-  fab.addEventListener("pointerup", () => {
+  fab.addEventListener("pointerup", (e) => {
     if (!fabDrag) return;
     if (fabDrag.moved) {
+      const w = fab.offsetWidth,
+        margin = 12,
+        snap =
+          e.clientX < innerWidth / 2
+            ? margin
+            : innerWidth - w - margin;
+      const left = Math.min(Math.max(8, snap), innerWidth - w - 8);
+      fab.style.left = left + "px";
       try {
         localStorage.setItem(
           "gofit-fab-pos",
-          JSON.stringify({ x: fab.offsetLeft, y: fab.offsetTop }),
+          JSON.stringify({ x: left, y: fab.offsetTop }),
         );
       } catch (err) {}
     } else open("chat");
@@ -333,7 +342,7 @@
     if (anchor) anchor.after(row);
   }
   function paint() {
-    fab.hidden = !(active() && (q || window.gfVoice));
+    fab.hidden = !active();
     if (!active() || !q) return;
     bar($("viewh"));
     bar($("viewm"));
@@ -461,7 +470,6 @@
   enable();
   function open(m) {
     if (!active()) return;
-    if(!q)return startVoice();
     mode = m;
     info = "";
     render();
@@ -593,7 +601,7 @@
     }
   }
   function render() {
-    if (!active() || !q) return;
+    if (!active()) return;
     dialog.replaceChildren();
     dialog.dir = ["ur", "ar"].includes(lang) ? "rtl" : "ltr";
     const h = el("header", dialog),
@@ -614,37 +622,39 @@
       render();
     };
     btn(top, "×", () => dialog.close()).setAttribute("aria-label", T(24));
-    const tabs = el("div", h, "row");
-    for (let [m, l] of [
-      ["chat", T(2)],
-      ["scan", T(3)],
-    ])
-      btn(
-        tabs,
-        l + " · " + q[m],
-        () => {
-          mode = m;
-          info = "";
-          render();
-        },
-        m === mode ? "hot" : "",
+    if (q) {
+      const tabs = el("div", h, "row");
+      for (let [m, l] of [
+        ["chat", T(2)],
+        ["scan", T(3)],
+      ])
+        btn(
+          tabs,
+          l + " · " + q[m],
+          () => {
+            mode = m;
+            info = "";
+            render();
+          },
+          m === mode ? "hot" : "",
+        );
+      el(
+        "small",
+        h,
+        "",
+        T(26) +
+          " " +
+          new Date(q.reset).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }) +
+          " · " +
+          q.zone,
       );
-    el(
-      "small",
-      h,
-      "",
-      T(26) +
-        " " +
-        new Date(q.reset).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }) +
-        " · " +
-        q.zone,
-    );
+    }
     const body = el("div", dialog, "scroll"),
       foot = el("footer", dialog);
-    if (q && !q.available) {
+    if (!q || !q.available) {
       const rc = el("div", body, "cardAI aireq");
       el("strong", rc, "", "GoFit AI — private beta");
       el(
@@ -663,6 +673,10 @@
       } else {
         btn(rc, "Request access", requestAI, "hot");
       }
+    }
+    if (!q) {
+      el("div", foot, "msg", busy ? T(19) : info).setAttribute("role", "status");
+      return;
     }
     if (mode === "chat") {
       cards(body);

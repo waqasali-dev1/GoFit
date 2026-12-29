@@ -1,8 +1,8 @@
 /* GoFit service worker: works offline after the first visit.
    Bump VERSION whenever you upload a new index.html so phones refresh the cache. */
-const VERSION = "gofit-v110-req";
+const VERSION = "gofit-v111-fab";
 const CORE = [
-  "js/coach.css?v=99", "js/coach.js?v=100-req","js/voice-ui.js?v=12","js/voice-ui.css?v=11",
+  "js/coach.css?v=99", "js/coach.js?v=101-fab","js/voice-ui.js?v=12","js/voice-ui.css?v=11",
   "./",
   "index.html",
   "manifest.webmanifest",
