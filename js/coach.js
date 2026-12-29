@@ -147,6 +147,7 @@
     busy = false,
     history = [],
     consent = false,
+    aiReq = false,
     photo = "",
     scanShot = "",
     items = [],
@@ -316,6 +317,7 @@
     history = [];
     info = draftText = "";
     consent = busy = false;
+    aiReq = false;
     clearScan();
     fab.hidden = true;
     dialog.close();
@@ -388,6 +390,9 @@
     }
     reset();
     owner = sbUser.id;
+    try {
+      aiReq = localStorage.getItem("gofit-ai-req") === sbUser.id;
+    } catch (e) {}
     paint();
     checking = true;
     const version = epoch;
@@ -557,6 +562,36 @@
       render();
     });
   }
+  async function requestAI() {
+    if (busy || aiReq || !active()) return;
+    busy = true;
+    info = "";
+    render();
+    try {
+      const { error } = await window.sb
+        .from("ai_access_requests")
+        .insert({
+          user_id: sbUser.id,
+          email: sbUser.email || "",
+          created_at: new Date().toISOString(),
+        });
+      if (error && !["PGRST205", "42P01", "PGRST204"].includes(error.code))
+        throw error;
+      aiReq = true;
+      try {
+        localStorage.setItem("gofit-ai-req", sbUser.id);
+      } catch (e) {}
+      info =
+        "Request sent" +
+        (sbUser.email ? " — we'll reach " + sbUser.email : "") +
+        " when AI access opens.";
+    } catch {
+      info = "Could not send the request. Check your connection and try again.";
+    } finally {
+      busy = false;
+      render();
+    }
+  }
   function render() {
     if (!active() || !q) return;
     dialog.replaceChildren();
@@ -609,6 +644,26 @@
     );
     const body = el("div", dialog, "scroll"),
       foot = el("footer", dialog);
+    if (q && !q.available) {
+      const rc = el("div", body, "cardAI aireq");
+      el("strong", rc, "", "GoFit AI — private beta");
+      el(
+        "small",
+        rc,
+        "",
+        "Coach chat and food scan are not enabled for your account yet.",
+      );
+      if (aiReq) {
+        el(
+          "div",
+          rc,
+          "aireq-done",
+          "✓ Access requested" + (sbUser.email ? " · " + sbUser.email : ""),
+        );
+      } else {
+        btn(rc, "Request access", requestAI, "hot");
+      }
+    }
     if (mode === "chat") {
       cards(body);
       ensureVoice(el("div", body, "vhost chatv"));

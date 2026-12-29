@@ -516,3 +516,26 @@ body:has(#gfCoach[open]) {
   padding: 8px 6px;
   font-size: 12px;
 }
+
+/* ---- AI access request ---- */
+#gfCoach .aireq {
+  border: 1px solid #4a2c12;
+  background: linear-gradient(160deg, #2a1c0e, #1b1d24 60%);
+}
+#gfCoach .aireq .hot {
+  margin-top: 10px;
+  width: 100%;
+}
+#gfCoach .aireq-done {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #1d2a1f;
+  color: #7ee2a0;
+  border: 1px solid #2c5c3a;
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+}
