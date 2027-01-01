@@ -5,3 +5,7 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
+
+/files/app-version.json
+  Cache-Control: no-store
+  Content-Type: application/json

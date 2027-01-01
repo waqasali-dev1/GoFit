@@ -2,7 +2,7 @@
   "expo": {
     "name": "GoFit",
     "slug": "mobile-app",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mobileapp",
@@ -18,10 +18,8 @@
     "android": {
       "package": "com.gofitgym",
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#090807",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -44,6 +42,7 @@
       "@kingstinct/react-native-healthkit",
       "react-native-health-connect",
       "./plugins/withHealthConnect",
+      "./plugins/withLauncherInsets",
       [
         "expo-build-properties",
         {

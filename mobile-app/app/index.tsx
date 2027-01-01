@@ -1,3 +1,4 @@
+import { UpdateGate } from "../services/UpdateGate";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -9,7 +10,7 @@ import {
   googleAuthReady,
 } from '../constants/googleAuth';
 
-const GOFIT_URL = 'https://waqasali-dev1.github.io/GoFit';
+const GOFIT_URL = 'https://gofit-coach.com/';
 
 type GoogleSigninModule = typeof import('@react-native-google-signin/google-signin');
 
@@ -38,7 +39,7 @@ function ensureGoogleSignin(): GoogleSigninModule | null {
   return mod;
 }
 
-export default function App() {
+function GoFitWebView() {
   const webViewRef = useRef<any>(null);
   const [pageReady, setPageReady] = useState(false);
   const [healthData, setHealthData] = useState<HealthPayload | null>(null);
@@ -178,4 +179,8 @@ export default function App() {
       />
     </>
   );
+}
+
+export default function App() {
+  return <UpdateGate><GoFitWebView /></UpdateGate>;
 }

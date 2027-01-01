@@ -1,0 +1,11 @@
+{
+  "android": {
+    "enabled": false,
+    "minimumBuild": "8",
+    "latestVersion": "1.0.2"
+  },
+  "ios": {
+    "enabled": false,
+    "minimumBuild": "1"
+  }
+}
