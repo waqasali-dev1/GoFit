@@ -12,12 +12,20 @@ document.addEventListener('gesturestart',function(e){e.preventDefault()});
 document.addEventListener('gesturechange',function(e){e.preventDefault()});
 })();
 </script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-GL3YFWTKK7"></script>
+<meta name="referrer" content="no-referrer">
 <script>
-window.dataLayer=window.dataLayer||[];
-function gtag(){dataLayer.push(arguments);}
-gtag("js",new Date());
-gtag("config","G-GL3YFWTKK7");
+(function(){
+  var q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1));
+  window.__gofitRecoveryHint=q.get("type")==="recovery"||h.get("type")==="recovery"||
+    q.get("error_code")==="otp_expired"||h.get("error_code")==="otp_expired";
+  window.dataLayer=window.dataLayer||[];
+  window.gtag=function(){if(!window.__gofitRecoveryHint&&!window.__gofitRecoveryUser)dataLayer.push(arguments)};
+  if(window.__gofitRecoveryHint||q.has("code")||h.has("access_token")||h.has("refresh_token"))return;
+  var tag=document.createElement("script");tag.async=true;
+  tag.src="https://www.googletagmanager.com/gtag/js?id=G-GL3YFWTKK7";
+  document.head.appendChild(tag);
+  gtag("js",new Date());gtag("config","G-GL3YFWTKK7");
+})();
 </script>
 <meta name="theme-color" content="#F7F8F9" id="tc">
 <link rel="manifest" href="manifest.webmanifest">
@@ -35,6 +43,14 @@ window.sb = createClient(
   'https://gslnyqjnaygjrxjwoejn.supabase.co',
   'sb_publishable_DlFiKLRLw8Io8ZZ9_oN_Fg_iJ1_w-co'
 );
+// Register before the app boots so a recovery event cannot be missed while
+// Supabase is consuming the email link.
+window.sb.auth.onAuthStateChange(function(event,session){
+  if(event==="PASSWORD_RECOVERY"&&session&&session.user){
+    window.__gofitRecoveryUser=session.user.id;
+    try{sessionStorage.setItem("gofit-password-recovery",session.user.id)}catch(e){}
+  }
+});
 window.dispatchEvent(new Event('sb-ready'));
 </script>
 <style>
@@ -282,11 +298,16 @@ body:has(#gload:not([hidden])){overflow:hidden}
 <h1 id="auth-title">Your account</h1>
 <div class="sub" id="auth-sub">Sign in to load your profile, workouts, meals and measurements.</div>
 <div class="card">
-<div class="auth-form">
+<div class="auth-form" id="auth-form">
 <div class="fld"><div><label for="ae">Email</label><input id="ae" type="email" autocomplete="username" placeholder="you@email.com" disabled></div><div><label for="ap">Password</label><input id="ap" type="password" autocomplete="current-password" placeholder="At least 6 characters" disabled></div></div>
 <div class="act"><button id="ain" class="p" type="button" disabled>Sign in</button><button id="aup" type="button" disabled>Create account</button></div>
+<div class="act"><button id="aforgot" type="button" disabled>Forgot password?</button></div>
 <div class="gsep">or</div>
 <button id="agoogle" type="button" disabled><svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/></svg>Continue with Google</button>
+</div>
+<div id="recovery-form" hidden>
+<div class="fld"><div><label for="new-password">New password</label><input id="new-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8"></div><div><label for="confirm-password">Confirm new password</label><input id="confirm-password" type="password" autocomplete="new-password"></div></div>
+<div class="act"><button id="password-update" class="p" type="button">Save new password</button><button id="password-cancel" type="button">Cancel</button></div>
 </div>
 <div class="note" id="am" aria-live="polite">Connecting…</div>
 <div class="auth-links"><a href="https://www.youtube.com/shorts/dFA8UOncLVU" target="_blank" rel="noopener">Watch tutorial</a><span>·</span><a href="privacy.html">Privacy Policy</a><span>·</span><a href="terms.html">Terms</a></div>
@@ -1138,7 +1159,7 @@ function strHome(){var idx=strIndex();var h='<section class="sheet"><div class="
 function wgtHome(){var rows=sortedWl();if(!rows.length)return "";var vals=rows.map(function(x){return {d:prWhen(x.d),v:x.kg,label:prWhen(x.d)+" · "+fmtW(x.kg)+" "+unitWord()}}),tw=S.p&&S.p.tw?toKg(S.p.tw,S.p.u==="i"?"i":"m"):null,last=rows[rows.length-1],first=rows[0],delta=first.kg?(last.kg-first.kg):0,u=unitWord();return '<section class="sheet"><div class="sheet-h"><h3>Weight</h3><span class="chip">'+esc(fmtW(last.kg)+" "+u)+'</span></div>'+trendSvg(vals,{h:80,target:tw})+'<div class="meta">'+rows.length+' weigh-in'+(rows.length>1?'s':'')+(tw!=null?' · target '+esc(fmtW(tw)+" "+u):'')+' · '+(delta<=0?"−":"+")+esc(fmtW(Math.abs(delta)))+' '+u+' since '+esc(prWhen(first.d))+'.</div><div class="act"><button type="button" class="mini" data-go="prog" data-at="wgtCard">Full progress</button></div></section>'}
 function renderHome(){var e=todayE(),pack=targets(),s=sessionBits(),w=(S.wa&&S.wa[dk()])||0,g=waterGoalMl(),x=pack?pack.map[S.n&&pack.map[S.n]?S.n:"t"]:null;var med=S.p&&S.p.med==="y"?'<div class="warn">You said a clinician should guide your exercise or diet. Treat this plan as a draft until they have reviewed it.</div>':"";var pct=s.tot?Math.round(s.dn/s.tot*100):(x&&x.k?Math.min(100,Math.round((e.k||0)/x.k*100)):0),circ=226.2,off=circ*(1-pct/100),name=esc(firstName()),initial=(firstName().trim().charAt(0)||"G").toUpperCase();$("viewh").innerHTML=med+'<div class="apphead"><div><div class="kicker">Today</div><div class="hello">Hi, '+name+'</div><div class="sub">'+(x?"Ready for today? "+fm(x.k)+" kcal and "+x.p+" g of protein.":"Finish setup to see today's calories and workout.")+((lastCloudError||syncNote)?" "+(lastCloudError||syncNote):"")+'</div></div><button type="button" class="avatar" data-go="you" aria-label="Open profile">'+initial+'</button></div><section class="sheet"><div class="sheet-h"><h3>Today\'s progress</h3><span class="chip">'+(s.tot?s.dn+" / "+s.tot+" sets":"Setup")+'</span></div><div class="prow"><div class="ring" aria-hidden="true"><svg viewBox="0 0 88 88"><circle cx="44" cy="44" r="36"/><circle class="v" cx="44" cy="44" r="36" style="stroke-dasharray:'+circ+';stroke-dashoffset:'+off+'"/></svg><b>'+pct+'%</b></div><ul class="legend"><li><i></i><span>Workout</span><b>'+pct+'%</b></li><li><i class="c2"></i><span>Calories</span><b>'+(x?fm(e.k||0):"—")+'</b></li><li><i class="c3"></i><span>Protein</span><b>'+(x?(e.p||0)+" g":"—")+'</b></li></ul></div></section><section class="sheet"><div class="sheet-h"><h3>This week</h3><span class="chip">'+weekMin()+' min</span></div><div class="bars">'+weekHtml()+'</div></section>'+strHome()+wgtHome()+'<div class="qa"><button type="button" data-go="train"><span class="qi">'+ico("train")+'</span><b>Start workout</b><small>'+esc(s.title||"Today's session")+'</small></button><button type="button" data-go="meals"><span class="qi q2">'+ico("meal")+'</span><b>Log food</b><small>'+(x?fm(Math.max(0,x.k-(e.k||0)))+" kcal left":"Open meals")+'</small></button><button type="button" data-go="prog"><span class="qi q3">'+ico("chart")+'</span><b>Body stats</b><small>Weight and steps</small></button><button type="button" data-water="250"><span class="qi q4">'+ico("drop")+'</span><b>Add water</b><small>'+esc(volTxt(w))+" of "+esc(volTxt(g))+'</small></button></div><section class="feature"><div class="feature-copy"><div class="kicker">Session</div><h3>'+esc(s.title||"Today's workout")+'</h3><div class="meta">'+(s.ex?s.ex+" exercises · "+s.dn+" of "+s.tot+" sets":"Your session appears after the plan is built.")+'</div><button type="button" class="p" data-go="train">'+(s.dn?"Continue":"Start")+'</button></div><div class="feature-art" aria-hidden="true">'+art()+'</div></section><section class="sheet"><div class="sheet-h"><h3>Water</h3><span class="chip">'+esc(volTxt(w))+'</span></div><div class="bar"><i style="width:'+Math.min(100,g?w/g*100:0)+'%"></i></div><div class="act"><button type="button" data-water="250">+'+esc(volTxt(250))+'</button><button type="button" data-water="500">+'+esc(volTxt(500))+'</button></div></section><div class="insight">'+esc(nextLine())+'</div>'}
 function renderProg(){var rows=sortedWl(),last=rows.length?rows[rows.length-1]:null,b=bodyP(S.p),r=S.p&&calcP(S.p,S.q&&S.q.days),now=last?fmtW(last.kg)+" "+unitWord():(b?fmtW(b.w)+" "+unitWord()+" from your profile":"No weigh-in yet"),list=rows.slice(-8).reverse().map(function(x){return "<li><span>"+esc(prWhen(x.d))+"</span><span>"+esc(fmtW(x.kg)+" "+unitWord())+"</span></li>"}).join(""),latest=(S.bh||[])[(S.bh||[]).length-1]||{},u=liftUnit()==="i"?"in":"cm";function mf(key,label){var ph=latest[key]?String(cmTxt(latest[key])).replace(/[^0-9.]/g,""):"";return '<div><label>'+label+" ("+u+')</label><input data-m="'+key+'" inputmode="decimal" placeholder="'+esc(ph)+'"></div>'}var prs=Object.keys(S.pr||{}).map(function(n){return {n:n,p:S.pr[n]}}).filter(function(x){return x.p&&x.p.kg>0}).sort(function(a,c){return c.p.kg-a.p.kg}).slice(0,6),steps=S.sp&&S.sp[dk()]!=null?S.sp[dk()]:"",sg={sit:5000,light:7000,active:10000,very:12000}[(S.p&&S.p.act)||""]||8000,w=(S.wa&&S.wa[dk()])||0,stepN=steps===""?0:+steps,stepPct=Math.min(100,Math.round(stepN/sg*100)),waterPct=Math.min(100,Math.round(w/(waterGoalMl()||1)*100)),wvals=rows.map(function(x){return {d:prWhen(x.d),v:x.kg,label:prWhen(x.d)+" · "+fmtW(x.kg)+" "+unitWord()}}),wtv=S.p&&S.p.tw?toKg(S.p.tw,S.p.u==="i"?"i":"m"):null;$("viewp").innerHTML='<div class="kicker">Activity</div><div class="hello">Progress</div><div class="sub">Built from your weigh-ins, sessions and lifts. A single reading is not a result.</div><div class="stats"><div class="stat"><b>'+weekMin()+'</b><small>min this week</small></div><div class="stat"><b>'+stepPct+'%</b><small>of '+sg+' steps</small></div><div class="stat"><b>'+waterPct+'%</b><small>water goal</small></div></div>'+(r&&r.bmi?'<div class="sheet"><div class="sheet-h"><h3>BMI '+r.bmi.toFixed(1)+'</h3><span class="chip">'+esc(r.cat)+'</span></div>'+bmiMark(r.bmi)+'</div>':"")+'<div class="card" id="wgtCard"><h3>Weight</h3><div class="meta">Latest: '+esc(now)+(S.p&&S.p.tw?" · target "+esc(S.p.tw)+" "+(S.p.u==="i"?"lb":"kg"):"")+'</div>'+(rows.length>1?trendSvg(wvals,{target:wtv}):"")+'<div class="row"><input id="win" inputmode="decimal" placeholder="'+unitWord()+'"><button type="button" class="mini" data-save="wt">Save today</button></div>'+(list?'<ul class="ing">'+list+"</ul>":"")+'<div class="note">'+esc(outlook())+"</div></div>"+'<div class="card"><h3>Measurements</h3><div class="meta">Same sites, morning, relaxed. Optional.</div><div class="fld imp">'+mf("waist","Waist")+mf("chest","Chest")+mf("arm","Arm")+mf("thigh","Thigh")+mf("hip","Hips")+'</div><button type="button" class="mini" data-save="meas" style="margin-top:8px">Save measurements</button>'+(latest.d?'<div class="note">Last saved '+esc(prWhen(latest.d))+esc(["waist","chest","arm","thigh","hip"].filter(function(k){return latest[k]>0}).map(function(k){return " · "+k+" "+cmTxt(latest[k])}).join(""))+"</div>":"")+"</div>"+'<div class="card"><h3>Steps today</h3><div class="bignum" style="font-size:32px">'+(steps===""?"0":steps)+'</div><div class="meta">Goal '+sg+'</div><div class="bar"><i style="width:'+stepPct+'%"></i></div><div class="row"><input id="spin" inputmode="numeric" placeholder="'+sg+'" value="'+esc(steps)+'"><button type="button" class="mini" data-save="steps">Save</button></div><div class="note">Type the step count from your phone or watch. GoFit does not read it automatically.</div></div><div class="sheet"><div class="sheet-h"><h3>This week</h3></div><div class="bars">'+weekHtml()+'</div></div>'+strProg()}
-function renderYou(){var r=S.p&&calcP(S.p,S.q&&S.q.days),nm=S.p&&S.p.nm?String(S.p.nm).trim():"",shown=nm?esc(nm):"You",tiles=r&&r.ready?'<div class="tiles"><div class="tile"><small>BMI</small><b>'+r.bmi.toFixed(1)+'</b></div><div class="tile"><small>BMR</small><b>'+fm(r.bmr)+'</b></div><div class="tile"><small>Maintenance</small><b>'+fm(r.tdee)+'</b></div><div class="tile"><small>Target kcal</small><b>'+fm(r.k)+'</b></div></div>':"";$("viewy").innerHTML='<div class="apphead"><div><div class="kicker">Profile</div><div class="hello">'+shown+'</div><div class="sub">Units, calories and the plan behind each day.</div></div></div>'+tiles+'<div class="card"><h3>Your numbers</h3><div class="note">'+(r&&r.bmr?"BMR uses Mifflin-St Jeor. Maintenance multiplies it by daily life and training days. Protein, fat and carbs start from your weight and goal, then meals are portioned from the food list.":"Add your details to calculate BMI, BMR and calories.")+'</div><div class="act"><button type="button" class="p" data-edit="1">Update plan</button><button type="button" data-theme="1">Theme</button></div></div><div class="card"><h3>Account</h3><div class="note">'+(lastCloudError?esc(lastCloudError):esc(syncNote||"Profile, goals, workouts, meals and measurements are saved to your account."))+'</div><div class="act"><button type="button" data-signout="1">Sign out</button></div><div class="note" style="margin-top:10px"><a href="https://www.youtube.com/shorts/dFA8UOncLVU" target="_blank" rel="noopener" style="color:var(--ac);font-weight:700">Watch the GoFit tutorial</a> · <a href="privacy.html" style="color:var(--ac);font-weight:700">Privacy Policy</a> · <a href="terms.html" style="color:var(--ac);font-weight:700">Terms of Service</a> · <a href="delete-account.html" style="color:var(--ac);font-weight:700">Delete account</a></div></div>'}
+function renderYou(){var r=S.p&&calcP(S.p,S.q&&S.q.days),nm=S.p&&S.p.nm?String(S.p.nm).trim():"",shown=nm?esc(nm):"You",tiles=r&&r.ready?'<div class="tiles"><div class="tile"><small>BMI</small><b>'+r.bmi.toFixed(1)+'</b></div><div class="tile"><small>BMR</small><b>'+fm(r.bmr)+'</b></div><div class="tile"><small>Maintenance</small><b>'+fm(r.tdee)+'</b></div><div class="tile"><small>Target kcal</small><b>'+fm(r.k)+'</b></div></div>':"";$("viewy").innerHTML='<div class="apphead"><div><div class="kicker">Profile</div><div class="hello">'+shown+'</div><div class="sub">Units, calories and the plan behind each day.</div></div></div>'+tiles+'<div class="card"><h3>Your numbers</h3><div class="note">'+(r&&r.bmr?"BMR uses Mifflin-St Jeor. Maintenance multiplies it by daily life and training days. Protein, fat and carbs start from your weight and goal, then meals are portioned from the food list.":"Add your details to calculate BMI, BMR and calories.")+'</div><div class="act"><button type="button" class="p" data-edit="1">Update plan</button><button type="button" data-theme="1">Theme</button></div></div><div class="card"><h3>Account</h3><div class="note">'+(lastCloudError?esc(lastCloudError):esc(syncNote||"Profile, goals, workouts, meals and measurements are saved to your account."))+'</div><div class="act"><button type="button" data-change-password="1">Change password</button><button type="button" data-signout="1">Sign out</button></div><div class="note" id="password-change-msg" role="status">We’ll email a secure link to change your password.</div><div class="note" style="margin-top:10px"><a href="https://www.youtube.com/shorts/dFA8UOncLVU" target="_blank" rel="noopener" style="color:var(--ac);font-weight:700">Watch the GoFit tutorial</a> · <a href="privacy.html" style="color:var(--ac);font-weight:700">Privacy Policy</a> · <a href="terms.html" style="color:var(--ac);font-weight:700">Terms of Service</a> · <a href="delete-account.html" style="color:var(--ac);font-weight:700">Delete account</a></div></div>'}
 function paintNav(){var buttons=$("nav").querySelectorAll("button"),i;for(i=0;i<buttons.length;i++)buttons[i].className=buttons[i].dataset.tab===(S.tab||"home")?"on":""}
 function renderShell(){if(!$("app")||$("app").hidden)return;paintNav();if((S.tab||"home")==="home")renderHome();if(S.tab==="prog")renderProg();if(S.tab==="you")renderYou()}
 function requestHealthSync(){try{if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage)window.ReactNativeWebView.postMessage(JSON.stringify({type:"gofit:health-request"}))}catch(e){}}
@@ -1159,7 +1180,7 @@ t.style.top=(r.top-th-10>8?r.top-th-10:r.bottom+10)+"px";
 trtip=t;
 });
 window.addEventListener("scroll",hideTrTip,true);
-$("app").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.go){goTab(b.dataset.go);if(b.dataset.at){var t=document.getElementById(b.dataset.at);if(t)setTimeout(function(){t.scrollIntoView({behavior:"smooth",block:"start"})},80)}return}if(b.dataset.water){S.wa=S.wa||{};S.wa[dk()]=(S.wa[dk()]||0)+(+b.dataset.water);ga("water_add",{ml:+b.dataset.water});sv();pushDaily();renderShell();return}if(b.dataset.edit){$("ed").click();return}if(b.dataset.theme){toggleTheme();return}if(b.dataset.signout){signOut();return}if(b.dataset.save==="wt"){var kg=toKg(b.parentNode.querySelector("input").value,liftUnit());if(!(kg>20))return;S.wl=S.wl||[];var d=dk(),row={d:d,kg:Math.round(kg*100)/100},i,found=false;for(i=0;i<S.wl.length;i++)if(S.wl[i].d===d){S.wl[i]=row;found=true}if(!found)S.wl.push(row);S.wl.sort(function(a,c){return a.d<c.d?-1:1});ga("weigh_in");sv();pushWeigh(row.kg);renderShell();return}if(b.dataset.save==="steps"){var n=parseInt(b.parentNode.querySelector("input").value,10);if(!(n>=0)||n>100000)return;S.sp=S.sp||{};S.sp[dk()]=n;ga("steps_save");sv();pushDaily();renderShell();return}if(b.dataset.save==="meas"){var box=b.closest(".card"),inputs=box.querySelectorAll("[data-m]"),rec={d:dk()},any=false,k;for(k=0;k<inputs.length;k++){var raw=numW(inputs[k].value),cm=liftUnit()==="i"?raw*2.54:raw;if(cm>=8&&cm<200){rec[inputs[k].dataset.m]=Math.round(cm*10)/10;any=true}}if(!any)return;S.bh=S.bh||[];var j,hit=false;for(j=0;j<S.bh.length;j++)if(S.bh[j].d===rec.d){Object.assign(S.bh[j],rec);hit=true}if(!hit)S.bh.push(rec);ga("measurements_save");sv();pushMeas(rec);renderShell()}});
+$("app").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.go){goTab(b.dataset.go);if(b.dataset.at){var t=document.getElementById(b.dataset.at);if(t)setTimeout(function(){t.scrollIntoView({behavior:"smooth",block:"start"})},80)}return}if(b.dataset.water){S.wa=S.wa||{};S.wa[dk()]=(S.wa[dk()]||0)+(+b.dataset.water);ga("water_add",{ml:+b.dataset.water});sv();pushDaily();renderShell();return}if(b.dataset.edit){$("ed").click();return}if(b.dataset.theme){toggleTheme();return}if(b.dataset.changePassword){requestAccountPasswordChange(b);return}if(b.dataset.signout){signOut();return}if(b.dataset.save==="wt"){var kg=toKg(b.parentNode.querySelector("input").value,liftUnit());if(!(kg>20))return;S.wl=S.wl||[];var d=dk(),row={d:d,kg:Math.round(kg*100)/100},i,found=false;for(i=0;i<S.wl.length;i++)if(S.wl[i].d===d){S.wl[i]=row;found=true}if(!found)S.wl.push(row);S.wl.sort(function(a,c){return a.d<c.d?-1:1});ga("weigh_in");sv();pushWeigh(row.kg);renderShell();return}if(b.dataset.save==="steps"){var n=parseInt(b.parentNode.querySelector("input").value,10);if(!(n>=0)||n>100000)return;S.sp=S.sp||{};S.sp[dk()]=n;ga("steps_save");sv();pushDaily();renderShell();return}if(b.dataset.save==="meas"){var box=b.closest(".card"),inputs=box.querySelectorAll("[data-m]"),rec={d:dk()},any=false,k;for(k=0;k<inputs.length;k++){var raw=numW(inputs[k].value),cm=liftUnit()==="i"?raw*2.54:raw;if(cm>=8&&cm<200){rec[inputs[k].dataset.m]=Math.round(cm*10)/10;any=true}}if(!any)return;S.bh=S.bh||[];var j,hit=false;for(j=0;j<S.bh.length;j++)if(S.bh[j].d===rec.d){Object.assign(S.bh[j],rec);hit=true}if(!hit)S.bh.push(rec);ga("measurements_save");sv();pushMeas(rec);renderShell()}});
 function cloud(job){
 if(!window.sb||!sbUser)return;
 cloudChain=cloudChain.then(function(){return job()}).catch(function(err){lastCloudError=(err&&err.message)||"Could not save to your account"});
@@ -1186,7 +1207,7 @@ m.hidden=false;
 }
 function sayAuth(msg,text,good){if(msg)msg.textContent=text;authAlert(text,good)}
 function setAuthBusy(on){
-["ain","aup","agoogle","ae","ap"].forEach(function(id){var el=$(id);if(el)el.disabled=!!on});
+["ain","aup","agoogle","ae","ap","aforgot"].forEach(function(id){var el=$(id);if(el)el.disabled=!!on});
 }
 // Percentages count finished stages, never time or transferred bytes.
 // The profile stage covers all retries and creation on a first sign-in.
@@ -1253,7 +1274,7 @@ return googleAuthMessage(text);
 }
 function clearAuthParams(){
 var url=new URL(location.href),changed=false;
-["code","error","error_code","error_description","state"].forEach(function(k){if(url.searchParams.has(k)){url.searchParams.delete(k);changed=true}});
+["code","error","error_code","error_description","state","type","access_token","refresh_token","token_hash"].forEach(function(k){if(url.searchParams.has(k)){url.searchParams.delete(k);changed=true}});
 if(/access_token|refresh_token|provider_token|error|expires_/.test(url.hash)){url.hash="";changed=true}
 if(changed)history.replaceState(null,"",url.pathname+url.search+url.hash);
 }
@@ -1265,7 +1286,11 @@ if(/provider is not enabled|unsupported provider/i.test(text))return "Google sig
 if(/redirect|not allowed/i.test(text))return "Add this site to the Supabase redirect allow list, then try Google again.";
 return "Google sign-in could not be completed. Try again.";
 }
-function showAuth(msg){
+function showAuth(msg,recovery){
+$("auth-form").hidden=!!recovery;
+$("recovery-form").hidden=!recovery;
+$("auth-title").textContent=recovery?"Set a new password":"Your account";
+$("auth-sub").textContent=recovery?"Choose a strong password for your GoFit account.":"Sign in to load your profile, workouts, meals and measurements.";
 document.body.classList.add("quiz");
 $("auth").hidden=false;
 $("quiz").hidden=true;
@@ -1709,6 +1734,7 @@ if($("app")&&!$("app").hidden&&validQ(S.q)){
 sv();
 }
 async function enterApp(){
+if(passwordRecoveryId()&&sbUser&&passwordRecoveryId()===sbUser.id){showPasswordRecovery();return}
 if(enterFlight)return enterFlight;
 var flight=(async function(){
 setAuthWait(true,"Loading your account…");
@@ -1783,9 +1809,106 @@ if(res.error){setAuthBusy(false);sayAuth(msg,(res.error.message||"")+" "+googleA
 if(res.data&&res.data.session){sbUser=res.data.session.user}
 await enterApp();
 };
+var passwordResetBusy=false,passwordResetCompleting=false;
+function passwordRecoveryId(){
+  if(window.__gofitRecoveryUser)return window.__gofitRecoveryUser;
+  try{return sessionStorage.getItem("gofit-password-recovery")||""}catch(e){return ""}
+}
+function rememberPasswordRecovery(userId){
+  window.__gofitRecoveryUser=userId;
+  try{sessionStorage.setItem("gofit-password-recovery",userId)}catch(e){}
+}
+function clearPasswordRecovery(){
+  window.__gofitRecoveryHint=false;window.__gofitRecoveryUser="";
+  try{sessionStorage.removeItem("gofit-password-recovery")}catch(e){}
+}
+function showPasswordRecovery(){
+  if(!sbUser||passwordRecoveryId()!==sbUser.id)return;
+  if(!$("recovery-form").hidden&&!$("auth").hidden&&!$("auth").classList.contains("auth-wait"))return;
+  $("ap").value="";$("new-password").value="";$("confirm-password").value="";
+  showAuth("Enter your new password and confirm it.",true);
+}
+function recoveryLinkInvalid(){
+  clearPasswordRecovery();sbUser=null;
+  showAuth("This password reset link is invalid or expired. Request a new link.");
+}
+function waitForPasswordRecovery(){
+  return new Promise(function(resolve){
+    var start=Date.now();
+    function check(){if(passwordRecoveryId()||Date.now()-start>=1500)resolve();else setTimeout(check,50)}
+    check();
+  });
+}
+async function sendPasswordReset(email){
+  if(!window.sb||!email||passwordResetBusy)return false;
+  passwordResetBusy=true;
+  try{
+    var res=await window.sb.auth.resetPasswordForEmail(email,{redirectTo:authRedirect()});
+    // Do not reveal whether an email address has an account.
+    if(res.error&&(/rate.limit|too.many/i.test(res.error.message||"")||res.error.status===429))return "rate";
+    if(res.error&&res.error.code!=="user_not_found")return "network";
+    return true;
+  }catch(err){return "network"}finally{passwordResetBusy=false}
+}
+function resetEmailMessage(result){
+  if(result===true)return "If a GoFit account exists for that email, a password reset link will be sent. Check your inbox and spam folder.";
+  if(result==="rate")return "Please wait a little before requesting another reset email.";
+  return "Could not request a reset email. Check your connection and try again.";
+}
+async function forgotPassword(){
+  if(passwordResetBusy)return;
+  var email=($("ae").value||"").trim();
+  if(!email||!$("ae").checkValidity()){$("am").textContent="Enter your email address first.";$("ae").focus();return}
+  setAuthBusy(true);
+  $("am").textContent="Requesting a password reset link…";
+  var result=await sendPasswordReset(email);
+  setAuthBusy(false);
+  sayAuth($("am"),resetEmailMessage(result),result===true);
+}
+async function requestAccountPasswordChange(button){
+  if(!sbUser||!sbUser.email||passwordResetBusy)return;
+  button.disabled=true;
+  var msg=$("password-change-msg");if(msg)msg.textContent="Requesting a secure password change link…";
+  var result=await sendPasswordReset(sbUser.email);
+  button.disabled=false;
+  msg=$("password-change-msg");if(msg)msg.textContent=resetEmailMessage(result);
+}
+function setPasswordUpdateBusy(on){
+  ["password-update","password-cancel","new-password","confirm-password"].forEach(function(id){$(id).disabled=!!on});
+}
+async function saveNewPassword(){
+  if(passwordResetCompleting||passwordResetBusy)return;
+  var password=$("new-password").value,confirmation=$("confirm-password").value;
+  if(!sbUser||passwordRecoveryId()!==sbUser.id){recoveryLinkInvalid();return}
+  if(password.length<8){$("am").textContent="Use at least 8 characters.";return}
+  if(password!==confirmation){$("am").textContent="The passwords do not match.";return}
+  var expected=sbUser.id,updated=false;
+  passwordResetCompleting=true;setPasswordUpdateBusy(true);
+  $("am").textContent="Saving your new password…";
+  try{
+    var verified=await window.sb.auth.getUser();
+    if(verified.error||!verified.data||!verified.data.user||verified.data.user.id!==expected){recoveryLinkInvalid();return}
+    var res=await window.sb.auth.updateUser({password:password});
+    if(res.error){$("am").textContent=res.error.message||"Could not update your password.";return}
+    updated=true;
+    $("new-password").value="";$("confirm-password").value="";$("ap").value="";
+    var signedOut=await window.sb.auth.signOut({scope:"global"});
+    clearPasswordRecovery();sbUser=null;
+    showAuth(signedOut.error?"Password updated. Other sessions may still be active; sign in and sign out again.":"Password updated. You have been signed out; sign in with your new password.");
+  }catch(err){
+    if(updated){clearPasswordRecovery();sbUser=null;showAuth("Password updated, but other sessions could not be revoked. Sign in and sign out again.")}
+    else $("am").textContent="Could not update your password. Check your connection and try again.";
+  }finally{passwordResetCompleting=false;setPasswordUpdateBusy(false)}
+}
+async function cancelPasswordRecovery(){
+  if(passwordResetCompleting)return;
+  passwordResetCompleting=true;setPasswordUpdateBusy(true);
+  try{if(window.sb)await window.sb.auth.signOut({scope:"local"})}
+  finally{clearPasswordRecovery();sbUser=null;$("new-password").value="";$("confirm-password").value="";passwordResetCompleting=false;setPasswordUpdateBusy(false);showAuth("Password reset cancelled.")}
+}
 async function signOut(){
-if(window.sb)await window.sb.auth.signOut();
-sbUser=null;
+if(window.sb)await window.sb.auth.signOut({scope:"global"});
+clearPasswordRecovery();sbUser=null;
 showAuth("Signed out.");
 }
 function bindAuth(){
@@ -1796,17 +1919,25 @@ $("amsg").addEventListener("click",function(e){if(e.target===$("amsg"))$("amsg")
 $("ain").onclick=function(){authGo(false)};
 $("aup").onclick=function(){authGo(true)};
 $("agoogle").onclick=function(){authGoogle()};
+$("aforgot").onclick=forgotPassword;
+$("password-update").onclick=saveNewPassword;
+$("password-cancel").onclick=cancelPasswordRecovery;
+$("confirm-password").addEventListener("keydown",function(e){if(e.key==="Enter")saveNewPassword()});
 $("ap").addEventListener("keydown",function(e){if(e.key==="Enter")authGo(false)});
 }
 function listenAuth(){
 if(window.authListening)return;
 window.authListening=true;
 window.sb.auth.onAuthStateChange(function(event,session){
+if(event==="PASSWORD_RECOVERY"&&session&&session.user){
+rememberPasswordRecovery(session.user.id);sbUser=session.user;
+setTimeout(function(){if(!passwordResetCompleting)showPasswordRecovery()},0);return
+}
 if(event==="TOKEN_REFRESHED"&&session&&session.user){sbUser=session.user;return}
-if(event==="SIGNED_OUT"){sbUser=null;setTimeout(function(){if(!sbUser)showAuth()},0);return}
+if(event==="SIGNED_OUT"){sbUser=null;if(!passwordResetCompleting){clearPasswordRecovery();setTimeout(function(){if(!sbUser&&!passwordResetCompleting)showAuth()},0)}return}
 if(event==="SIGNED_IN"&&session&&session.user){
 sbUser=session.user;
-setTimeout(function(){if(sbUser&&$("auth")&&!$("auth").hidden&&!$("auth").classList.contains("auth-wait"))enterApp()},0);
+setTimeout(function(){if(sbUser&&!window.__gofitRecoveryHint&&!passwordRecoveryId()&&$("auth")&&!$("auth").hidden&&!$("auth").classList.contains("auth-wait"))enterApp()},0);
 }
 });
 }
@@ -1818,20 +1949,27 @@ listenAuth();
 setAuthWait(true,"Checking your account…");
 var oauthNote=readOAuthError();
 var res=await window.sb.auth.getSession();
+if(window.__gofitRecoveryHint&&!passwordRecoveryId()&&res.data&&res.data.session)await waitForPasswordRecovery();
 clearAuthParams();
+if(window.__gofitRecoveryHint||passwordRecoveryId()){
+  var user=res.data&&res.data.session&&res.data.session.user;
+  if(!res.error&&user&&passwordRecoveryId()===user.id){sbUser=user;showPasswordRecovery()}
+  else recoveryLinkInvalid();
+  return;
+}
 if(res.error||!res.data.session){showAuth(oauthNote||"Sign in with Google or email. A new email account needs a confirmation email before the first sign-in.");if(oauthNote)authAlert(oauthNote);return}
 sbUser=res.data.session.user;
 await enterApp();
 }
 function bootCloud(){
-if(validQ(S.q)){try{showApp()}catch(e){}}
+if(!window.__gofitRecoveryHint&&!passwordRecoveryId()&&validQ(S.q)){try{showApp()}catch(e){}}
 setAuthWait(true,"Connecting…");
 $("gload-retry").onclick=function(){location.reload()};
 function go(){if(window.sb)startGoFit().catch(loadFailed)}
 if(window.sb)go();
 else window.addEventListener("sb-ready",go);
 
-document.addEventListener("visibilitychange",function(){if(document.getElementById("gfCoach")?.open)return;if(document.visibilityState!=="visible"||!sbUser||enterFlight||!$("gload").hidden)return;var el=document.activeElement;if(el&&(el.tagName==="INPUT"||el.tagName==="TEXTAREA"))return;cloud(function(){return refreshFromCloud()})});
+document.addEventListener("visibilitychange",function(){if(document.getElementById("gfCoach")?.open)return;if(document.visibilityState!=="visible"||!sbUser||passwordRecoveryId()||enterFlight||!$("gload").hidden)return;var el=document.activeElement;if(el&&(el.tagName==="INPUT"||el.tagName==="TEXTAREA"))return;cloud(function(){return refreshFromCloud()})});
 }
 th();
 tick();
@@ -1881,7 +2019,7 @@ goTabAnim(TABS[n],n>i?1:-1);
 },{passive:true});
 })();
 window.__gofitHealth=function(d){
-if(!d)return;
+if(!d||window.__gofitRecoveryHint||passwordRecoveryId())return;
 var changed=false;
 S.sp=S.sp||{};
 var stepDays=Object.keys(d.steps||{});
