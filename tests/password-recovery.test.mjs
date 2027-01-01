@@ -154,3 +154,18 @@ test('a delivery failure is not presented as a successfully requested reset', as
   assert.equal(await ctx.sendPasswordReset('owner@example.test'),'network');
   assert.equal(calls.updated.length,0);
 });
+test('explicit all-device sign-out uses global scope and clears session only on success', async () => {
+  const { ctx, calls, element } = createApp();
+  await ctx.signOut(element('signout'));
+  assert.equal(calls.signOut[0].scope,'global');
+  assert.equal(ctx.sbUser,null);
+  assert.match(calls.auth.at(-1).text,/Other devices/);
+});
+test('global sign-out failure does not falsely report revoked sessions', async () => {
+  const { ctx, auth, element, calls } = createApp();
+  auth.signOut=async()=>({error:{message:'network'}});
+  await ctx.signOut(element('signout'));
+  assert.equal(ctx.sbUser.id,'u1');
+  assert.equal(calls.auth.length,0);
+  assert.match(element('password-change-msg').textContent,/Could not sign out all devices/);
+});

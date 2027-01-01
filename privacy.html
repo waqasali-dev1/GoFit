@@ -21,19 +21,19 @@ h1{font-size:28px;margin:8px 0 4px}.kicker{color:var(--ac);font-weight:800;font-
 <div class="w">
 <div class="kicker">GoFit</div>
 <h1>Privacy Policy</h1>
-<div class="sub">Last updated: November 2025</div>
+<div class="sub">Last updated: January 1, 2027</div>
 
 <div class="card"><h2>Who we are</h2>
-<p>GoFit ("the app") is a fitness and nutrition planning application that runs in your browser and inside our mobile apps for iOS and Android. This policy explains what data the app collects, how it is used, and the choices you have.</p></div>
+<p>GoFit ("the app") is a fitness and nutrition planning application that runs in your browser and inside native mobile app builds. This policy explains what data the app collects, how it is used, and the choices you have.</p></div>
 
 <div class="card"><h2>Data we collect</h2>
 <ul>
-<li><b>Account information</b> — your email address and a password (stored hashed by our authentication provider), or your name and email if you sign in with Google.</li>
+<li><b>Account information</b> — your email address and a password (stored hashed by our authentication provider), or your name and email if you sign in with Google. Our authentication provider also records session information such as sign-in and refresh times, IP address, and browser or device identifiers to operate and secure accounts.</li>
 <li><b>Profile and body details</b> — the name you choose, age, sex, height, weight, target weight, activity level, calorie goal, and whether a clinician should guide your plan. You enter these yourself in the setup quiz.</li>
 <li><b>Training data</b> — your training preferences, generated workout plans, exercises completed, sets, weights, personal records, and session history.</li>
 <li><b>Nutrition data</b> — meal plans, foods you log, calorie and macro totals, and water intake.</li>
 <li><b>Progress data</b> — weigh-ins, body measurements, and daily step counts.</li>
-<li><b>Health platform data (mobile apps only)</b> — if you grant permission, the iOS app reads step counts, workouts, and body weight from Apple Health, and the Android app reads the same categories from Health Connect (which may include data written by Samsung Health or Google Fit). This data is used only to fill in your steps, weight, and workout history inside GoFit.</li>
+<li><b>Health platform data (mobile apps only)</b> — if you grant permission, the iOS app reads step counts, workouts, and body weight from Apple Health, and the Android app reads the same categories from Health Connect (which may include data written by Samsung Health or Google Fit). This data is used to fill in your steps, weight, and workout history inside GoFit and may sync to your signed-in account. Other signed-in devices, including the web app and PWA, can display these synced records without directly accessing Apple Health or Health Connect.</li>
 <li><b>Usage analytics</b> — anonymous event counts (for example, which screens and buttons are used) sent through Google Analytics to help improve the app. No advertising identifiers are collected.</li>
 <li><b>On-device storage</b> — your plan, logs, theme, and session are also cached locally on your device so the app works offline.</li>
 </ul></div>
@@ -43,13 +43,14 @@ h1{font-size:28px;margin:8px 0 4px}.kicker{color:var(--ac);font-weight:800;font-
 <li>To create and personalise your workout, calorie, and meal plans.</li>
 <li>To track your progress, personal records, and history over time.</li>
 <li>To sync your data across devices when you are signed in.</li>
+<li>To authenticate users, send requested account recovery and password-change emails, and manage account sessions.</li>
 <li>To keep the app working reliably and to improve it.</li>
 </ul>
 <p>We do not sell your data, show ads, or share it with data brokers.</p></div>
 
 <div class="card"><h2>Who processes your data</h2>
 <ul>
-<li><b>Supabase</b> — hosts our database and handles authentication (email/password and Google sign-in). Your account credentials and synced data are stored on Supabase infrastructure.</li>
+<li><b>Supabase</b> — hosts our database and handles authentication (email/password and Google sign-in). Your account credentials, session information, and synced data are stored on Supabase infrastructure. Supabase also processes password reset and account verification requests.</li>
 <li><b>Google</b> — provides Google sign-in and Google Analytics.</li>
 <li><b>Apple / Google Health platforms</b> — the mobile apps read health data only after you grant permission in the system health app. GoFit never writes to Apple Health or Health Connect.</li>
 </ul>
@@ -65,14 +66,14 @@ h1{font-size:28px;margin:8px 0 4px}.kicker{color:var(--ac);font-weight:800;font-
 <p>GoFit provides general fitness and nutrition information, not medical advice. Plans are estimates generated from the details you provide. If you are pregnant, injured, have a medical condition, take medication, or a clinician has asked you to follow a specific diet or exercise programme, talk to them before following any GoFit plan. The app does not diagnose, prescribe, or replace professional care.</p></div>
 
 <div class="card"><h2>Retention and deletion</h2>
-<p>Your data is kept while your account exists so your plan and history can sync across devices. You can sign out at any time from the You tab, which removes the session from the device. To delete your account and all associated data, open <a href="delete-account.html">Delete account</a> while signed in and submit a deletion request — we will process it and remove your data from our systems, usually within 7 days.</p></div>
+<p>Your data is kept while your account exists so your plan and history can sync across devices. In You &gt; Account, you can request a password-change link or sign out of all devices. You can also request a password-reset link on the sign-in screen. A successful password reset or global sign-out revokes the account’s refresh tokens; existing access tokens may remain valid until they expire. Signing out is not account deletion and does not necessarily remove cached workout or profile data. To delete your account and all associated data, open <a href="delete-account.html">Delete account</a> while signed in and submit a deletion request — we will process it and remove your data from our systems, usually within 7 days.</p></div>
 
 <div class="card"><h2>Children</h2>
 <p>GoFit is not directed at children under 13, and calorie and training targets in the app are intended for adults (18+).</p></div>
 
 <div class="card"><h2>Your choices</h2>
 <ul>
-<li>You can use the app without an account — your data then stays only on your device.</li>
+<li>Sign in to use your GoFit account and sync across devices. Previously cached data may be available offline.</li>
 <li>You can decline health platform permissions; the app still works with manual entry.</li>
 <li>You can clear the app's local data through your device settings at any time.</li>
 </ul></div>
