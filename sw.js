@@ -1,6 +1,6 @@
 /* GoFit service worker: works offline after the first visit.
    Bump VERSION whenever you upload a new index.html so phones refresh the cache. */
-const VERSION = "gofit-v111-fab";
+const VERSION = "gofit-v112-cloudflare-voice";
 const CORE = [
   "js/coach.css?v=99", "js/coach.js?v=101-fab","js/voice-ui.js?v=12","js/voice-ui.css?v=11",
   "./",
@@ -35,7 +35,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.endsWith("/js/voice/base-q5.bin")) return;
+  if (/\/js\/voice\/base-q5\.bin(?:\.part-\d{2})?$/.test(url.pathname)) return;
   if (url.pathname.includes("/js/voice/")) {
     event.respondWith(caches.open(VERSION).then(async c=>{
       const saved=await c.match(req);
