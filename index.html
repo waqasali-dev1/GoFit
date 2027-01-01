@@ -1343,12 +1343,12 @@ if(row.waist_cm||row.chest_cm||row.arms_cm||row.thighs_cm||hip)bodies[key]={d:ke
 S.wl=Object.keys(weights).sort().map(function(k){return weights[k]});
 S.bh=Object.keys(bodies).sort().map(function(k){return bodies[k]});
 }
-function restoreOpen(){
+function restoreOpen(preserveDay){
 if(!openSession||!openSession.map||!D.length)return;
 var map=openSession.map,latest=openSession.latest,i,j,k;openSession=null;
 for(i=0;i<D.length;i++){
 var exs=map[D[i].n];if(!exs)continue;
-if(D[i].n===latest)S.d=i;
+if(!preserveDay&&D[i].n===latest)S.d=i;
 for(k=0;k<exs.length;k++){
 var ex=exs[k],at=-1,sets=asSets(ex.sets),c=[];
 for(j=0;j<D[i].e.length;j++)if(D[i].e[j][0]===ex.exercise_name)at=j;
@@ -1646,10 +1646,19 @@ lastCloudError="";
 async function refreshFromCloud(){
 await pullCloud();
 try{await loadLibraries()}catch(err){}
-sv();
 if(S.p)dp=copyP(S.p);
 if(S.q)draft=copyQ(S.q);
-if($("app")&&!$("app").hidden&&validQ(S.q)){buildPlan(S.q);restoreOpen();draw();nd();renderShell()}
+if($("app")&&!$("app").hidden&&validQ(S.q)){
+  // Keep the currently viewed day even if a different workout was last synced.
+  // Read it after the awaits so a tab change during the refresh is respected.
+  var selectedDay=D[S.d]&&D[S.d].n;
+  buildPlan(S.q);
+  var selectedIndex=D.findIndex(function(day){return day.n===selectedDay});
+  restoreOpen(selectedIndex>=0);
+  if(selectedIndex>=0)S.d=selectedIndex;
+  draw();nd();renderShell();
+}
+sv();
 }
 async function enterApp(){
 if(enterFlight)return enterFlight;
