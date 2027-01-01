@@ -355,10 +355,10 @@ if(!S.wa)S.wa={};
 if(!S.sp)S.sp={};
 if(!S.bh)S.bh=[];
 if(!S.d)S.d=0;
-var sbUser=null,lastCloudError="",syncNote="",cloudChain=Promise.resolve(),openSession=null,pendingSnap=null,workoutTimer=0,EXBANK=[],enterFlight=null;
+var sbUser=null,lastCloudError="",syncNote="",cloudChain=Promise.resolve(),openSession=null,pendingWorkouts=new Map(),workoutTimer=0,EXBANK=[],enterFlight=null,stateRevision=0;
 var draft={},dp=copyP({}),qdone=0,qstep=0;
 var O="",raf=0;
-function sv(){try{localStorage.setItem("wp1",JSON.stringify(S))}catch(e){}}
+function sv(){stateRevision++;try{localStorage.setItem("wp1",JSON.stringify(S))}catch(e){}}
 function th(){if(S.th)document.documentElement.setAttribute("data-theme",S.th);else document.documentElement.removeAttribute("data-theme")}
 var $=function(i){return document.getElementById(i)};
 function ga(name,p){try{if(window.gtag)gtag("event",name,p||{})}catch(e){}}
@@ -1435,28 +1435,57 @@ sets.push({n:i+1,done:!!c[i],kg:isFinite(kg)&&kg>0?Math.round(kg*100)/100:null,r
 }
 rows.push({exercise_name:e[0],sets:sets});
 });
-if(!dn&&!done&&!anyW)return null;
+// An explicit correction can clear the last completed set or weight.
+var empty=!dn&&!done&&!anyW;
 var planned=S.q&&S.q.time==="90"?80:+(S.q&&S.q.time)||60;
-return {workout_name:day.s,workout_type:day.n,duration_minutes:Math.max(5,Math.round(planned*(dn||0)/Math.max(1,tot))),completed:!!done||dn===tot,rows:rows};
+return {user_id:sbUser.id,day:dk(),captured_at:new Date().toISOString(),workout_name:day.s,workout_type:day.n,duration_minutes:Math.max(5,Math.round(planned*(dn||0)/Math.max(1,tot))),completed:!!done||dn===tot,empty:empty,rows:rows};
 }
 function scheduleWorkout(done){
 var snap=captureWorkout(!!done);
 if(!snap)return;
-pendingSnap=snap;
+// Keep independent snapshots for each workout; switching days must not drop one.
+var key=JSON.stringify([snap.user_id,snap.day,snap.workout_type]);
+pendingWorkouts.set(key,snap);
 clearTimeout(workoutTimer);
-workoutTimer=setTimeout(function(){var s=pendingSnap;pendingSnap=null;if(s)cloud(function(){return pushWorkoutSnap(s)})},done?0:700);
+workoutTimer=setTimeout(flushWorkoutSaves,done?0:700);
+}
+function hasPendingWorkoutSaves(){
+var uid=sbUser&&sbUser.id;
+return Array.from(pendingWorkouts.values()).some(function(snap){return snap.user_id===uid});
+}
+function flushWorkoutSaves(){
+if(!window.sb||!sbUser)return;
+var uid=sbUser.id;
+pendingWorkouts.forEach(function(snap,key){
+  if(snap.user_id!==uid||snap.queued)return;
+  snap.queued=true;
+  cloud(async function(){
+    if(!sbUser||sbUser.id!==uid){snap.queued=false;return}
+    // A newer snapshot supersedes this queued (but not yet started) save.
+    if(pendingWorkouts.get(key)!==snap)return;
+    try{
+      await pushWorkoutSnap(snap);
+      if(pendingWorkouts.get(key)===snap)pendingWorkouts.delete(key);
+    }catch(err){
+      // Leave failed saves pending so a foreground fetch cannot erase them.
+      snap.queued=false;
+      throw err;
+    }
+  });
+});
 }
 async function pushWorkoutSnap(snap){
-var b=dayBounds(dk());
-var found=await window.sb.from("workout_sessions").select("id").eq("user_id",sbUser.id).eq("workout_type",snap.workout_type).gte("started_at",b[0]).lt("started_at",b[1]).order("started_at",{ascending:false}).limit(1);
+var uid=snap.user_id,b=dayBounds(snap.day);
+var found=await window.sb.from("workout_sessions").select("id").eq("user_id",uid).eq("workout_type",snap.workout_type).gte("started_at",b[0]).lt("started_at",b[1]).order("started_at",{ascending:false}).limit(1);
 if(found.error)throw found.error;
-var now=new Date().toISOString();
-var payload={user_id:sbUser.id,workout_name:snap.workout_name,workout_type:snap.workout_type,duration_minutes:snap.duration_minutes};
+if(snap.empty&&!(found.data&&found.data[0]))return;
+var now=snap.captured_at;
+var payload={user_id:uid,workout_name:snap.workout_name,workout_type:snap.workout_type,duration_minutes:snap.duration_minutes};
 if(snap.completed)payload.completed_at=now;
 var id;
 if(found.data&&found.data[0]){
 id=found.data[0].id;
-var up=await window.sb.from("workout_sessions").update(payload).eq("id",id).eq("user_id",sbUser.id);
+var up=await window.sb.from("workout_sessions").update(payload).eq("id",id).eq("user_id",uid);
 if(up.error)throw up.error;
 }else{
 payload.started_at=now;
@@ -1465,9 +1494,9 @@ var ins=await window.sb.from("workout_sessions").insert(payload).select("id").si
 if(ins.error)throw ins.error;
 id=ins.data.id;
 }
-var del=await window.sb.from("workout_exercises").delete().eq("user_id",sbUser.id).eq("session_id",id);
+var del=await window.sb.from("workout_exercises").delete().eq("user_id",uid).eq("session_id",id);
 if(del.error)throw del.error;
-var rows=snap.rows.map(function(r){return {user_id:sbUser.id,session_id:id,exercise_name:r.exercise_name,sets:r.sets}});
+var rows=snap.rows.map(function(r){return {user_id:uid,session_id:id,exercise_name:r.exercise_name,sets:r.sets}});
 if(rows.length){var add=await window.sb.from("workout_exercises").insert(rows);if(add.error)throw add.error}
 lastCloudError="";
 }
@@ -1616,14 +1645,20 @@ var saved=await window.sb.from("profiles").upsert(row,{onConflict:"id"}).select(
 if(saved.error||!saved.data)return null;
 return saved.data;
 }
-async function pullCloud(stage){
+async function readCloud(stage,canApply){
 if(stage)stage("verify");
 await ensureUser();
+if(canApply&&!canApply())return null;
 if(S.uid&&S.uid!==sbUser.id){var theme=S.th;S={d:0,w:{},wm:{},pr:{},c:{},hs:[],wl:[],wa:{},sp:{},bh:[],th:theme,e:{},ml:{},mp:{}};draft={};dp=copyP({})}
 S.uid=sbUser.id;
 var remote=await fetchRemote(stage);
 if(stage)stage("prepare");
 if(!remote.profile){try{remote.profile=await ensureProfile()}catch(err){remote.profile=null}}
+// The fetch may have begun before a local edit or pending save. Never apply it then.
+if(canApply&&!canApply())return null;
+return remote;
+}
+function applyCloud(remote){
 var hasCloud=!!(remote.profile||remote.goal||remote.settings||remote.sessions.length||remote.food.length||remote.measures.length||(remote.daily&&remote.daily.length));
 if(!hasCloud){syncNote="This account has no saved profile, workouts or meals yet.";lastCloudError="";return}
 if(remote.profile)applyProfile(remote.profile);
@@ -1643,9 +1678,22 @@ syncNote="Loaded from your account: "+bits.join(", ")+".";
 if(remote.settingsMissing||remote.dailyMissing)syncNote+=" Add the extra tables to sync water, steps and the training plan.";
 lastCloudError="";
 }
+async function pullCloud(stage){
+var remote=await readCloud(stage);
+if(remote)applyCloud(remote);
+}
 async function refreshFromCloud(){
-await pullCloud();
+if(!sbUser)return;
+if(hasPendingWorkoutSaves()){flushWorkoutSaves();return}
+var revision=stateRevision,uid=sbUser.id;
+function fresh(){return sbUser&&sbUser.id===uid&&(!S.uid||S.uid===uid)&&stateRevision===revision&&!hasPendingWorkoutSaves()}
 try{await loadLibraries()}catch(err){}
+if(!fresh())return;
+// Complete every asynchronous read before restoring cloud state; there must be
+// no await between applying that state, restoring completed sets and rendering.
+var remote=await readCloud(null,fresh);
+if(!remote||!fresh())return;
+applyCloud(remote);
 if(S.p)dp=copyP(S.p);
 if(S.q)draft=copyQ(S.q);
 if($("app")&&!$("app").hidden&&validQ(S.q)){

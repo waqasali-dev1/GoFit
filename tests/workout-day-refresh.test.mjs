@@ -21,6 +21,10 @@ const session = {
 function createApp({ order = [push, pull, core], onPull } = {}) {
   const ctx = {
     S: { d: 0, c: {}, q: {} },
+    sbUser: { id: 'user-1' },
+    stateRevision: 0,
+    hasPendingWorkoutSaves: () => false,
+    flushWorkoutSaves: () => {},
     D: [push, pull, core],
     openSession: session,
     asSets: value => value,
@@ -28,7 +32,8 @@ function createApp({ order = [push, pull, core], onPull } = {}) {
     validQ: () => true,
     copyQ: value => value,
     loadLibraries: async () => {},
-    pullCloud: async () => { if (onPull) await onPull(ctx); },
+    readCloud: async () => { if (onPull) await onPull(ctx); return {}; },
+    applyCloud: () => {},
     buildPlan: () => { ctx.D = order; },
     sv: () => { ctx.savedDay = ctx.S.d; },
     draw: () => { ctx.renderedDay = ctx.D[ctx.S.d].n; },
