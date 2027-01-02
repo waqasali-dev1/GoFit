@@ -1103,7 +1103,7 @@ var HWN={"pendlay row":"prow","meadows row":"mrow","band face pull":"fpull","fro
 function hw(t,name){var lk=String(name||"").toLowerCase(),k=HWN[lk]||(name&&/hip thrust/i.test(name)?"hipthrust":t),s=HW[k];return s?'<div class="how"><ol>'+s.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+"</ol></div>":""}
 function st(i,o){var e=$(i);if(e)for(var k in o)e.setAttribute(k,o[k])}
 function demoHost(key, name){
-return '<div class="stage3d"><div class="demo3d" id="demo3d" data-demo="'+esc(key)+'" data-name="'+esc(name)+'"></div></div>';
+return '<div class="stage3d"><div class="demo3d"  id="demo3d" data-demo="'+esc(key)+'" data-name="'+esc(name)+'"></div></div>';
 }
 function an(t){cancelAnimationFrame(raf);if(!PS[t])return;var p=PS[t].split("|").map(function(x){return x.split(",").map(Number)}),a=p[0],b=p[1],t0=performance.now(),hd=HOLD[t],fp=FP[t]&&FP[t].split("|").map(function(x){return x.split(",").map(Number)});
 function ez(x){return (1-Math.cos(Math.PI*x))/2}
