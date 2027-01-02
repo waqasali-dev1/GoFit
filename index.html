@@ -36,7 +36,13 @@ document.addEventListener('gesturechange',function(e){e.preventDefault()});
 <meta name="apple-mobile-web-app-title" content="GoFit">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Your personalised gym plan with exercise demos, calories, meals and progress tracking.">
-<title>Your gym plan</title>
+<title>GoFit | Workout Planner &amp; Fitness Tracker</title>
+<link rel="canonical" href="https://gofit-coach.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GoFit | Train. Track. Transform.">
+<meta property="og:description" content="Workout planning, interactive exercise demos, nutrition and progress tracking.">
+<meta property="og:url" content="https://gofit-coach.com/">
+<meta property="og:image" content="https://gofit-coach.com/icons/icon-512.png">
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
 window.sb = createClient(
@@ -297,6 +303,7 @@ body:has(#gload:not([hidden])){overflow:hidden}
 <div class="kicker">GoFit</div>
 <h1 id="auth-title">Your account</h1>
 <div class="sub" id="auth-sub">Sign in to load your profile, workouts, meals and measurements.</div>
+<div class="auth-links" style="margin:0 0 16px;text-align:left"><a href="welcome.html">New to GoFit? Explore features, 3D demos and guides →</a></div>
 <div class="card">
 <div class="auth-form" id="auth-form">
 <div class="fld"><div><label for="ae">Email</label><input id="ae" type="email" autocomplete="username" placeholder="you@email.com" disabled></div><div><label for="ap">Password</label><input id="ap" type="password" autocomplete="current-password" placeholder="At least 6 characters" disabled></div></div>

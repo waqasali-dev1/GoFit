@@ -1,6 +1,6 @@
 /* GoFit service worker: works offline after the first visit.
    Bump VERSION whenever you upload a new index.html so phones refresh the cache. */
-const VERSION = "gofit-v116-account-policy";
+const VERSION = "gofit-v117-public-website";
 const CORE = [
   "js/coach.css?v=99", "js/coach.js?v=101-fab","js/voice-ui.js?v=12","js/voice-ui.css?v=11",
   "./",
@@ -47,6 +47,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.pathname.endsWith("/studio.html")) return;
+  // Public marketing assets and discovery files must never be returned stale by the app cache.
+  if (/\/files\/marketing\//.test(url.pathname) || /\/(robots\.txt|sitemap\.xml)$/.test(url.pathname)) return;
 
   // Opening the app: try the network briefly so updates arrive, otherwise use the saved copy.
   if (req.mode === "navigate") {

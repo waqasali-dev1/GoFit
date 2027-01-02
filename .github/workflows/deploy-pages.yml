@@ -28,9 +28,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site/icons
-          cp index.html privacy.html terms.html delete-account.html manifest.webmanifest sw.js googleda1dfbfc053a670e.html _site/
+          cp *.html manifest.webmanifest sw.js robots.txt sitemap.xml _site/
           cp icons/icon-192.png icons/icon-512.png icons/maskable-512.png icons/apple-touch-icon.png icons/favicon-32.png icons/GoFitLoadingSequence.gif _site/icons/
           cp -R js _site/js
+          cp -R files _site/files
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
