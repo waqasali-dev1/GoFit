@@ -20,6 +20,13 @@ document.querySelectorAll("[data-video]").forEach(button=>button.addEventListene
   player.allowFullscreen=true; player.referrerPolicy="strict-origin-when-cross-origin";
   button.replaceWith(player); event("marketing_video_play",{video_id:id});
 }));
+const menu=document.querySelector(".mobile-menu");
+if(menu){
+  document.addEventListener("click",e=>{if(menu.open&&!menu.contains(e.target))menu.open=false});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&menu.open){menu.open=false;menu.querySelector("summary").focus()}});
+  menu.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{menu.open=false}));
+  matchMedia("(min-width:901px)").addEventListener("change",()=>{menu.open=false});
+}
 const select=document.querySelector("#demo-exercise"), start=document.querySelector("#demo-start"), stage=document.querySelector("#demo-stage");
 let active=null, loading=false;
 async function mountDemo(){
@@ -28,7 +35,7 @@ async function mountDemo(){
   try{
     start.disabled=true;select.disabled=true;start.textContent="Loading demo…";
     active?.dispose(); active=null;
-    const {mountAnatomyViewer}=await import("../../js/viewer/anatomy-viewer.js");
+    const {mountAnatomyViewer}=await import("../../js/viewer/anatomy-viewer.js?v=118");
     const options={
       lateral:()=>import("../../js/exercises/anatomy-lateral-raise.js").then(m=>m.LATERAL_RAISE_ANATOMY),
       pushup:()=>import("../../js/exercises/anatomy-push-up.js").then(m=>m.PUSH_UP_ANATOMY),

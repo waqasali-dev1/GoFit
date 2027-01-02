@@ -1,4 +1,4 @@
-import { frame, setGender, getGender } from "./anatomy-engine.js";
+import { setGender, getGender } from "./anatomy-engine.js";
 
 const STYLE_ID = "anatomy-viewer-style";
 const VIEWS = { side: 0, three: -38, back: -90, front: 90 };
@@ -12,6 +12,8 @@ function ensureStyle() {
     ".anatomy-viewer{display:flex;flex-direction:column;width:100%;background:#10141c;border-radius:22px;overflow:hidden;color:#e8eef5;font:14px/1.4 ui-rounded,'Avenir Next','Segoe UI',system-ui,sans-serif}",
     ".av-stage{position:relative;flex:none;height:clamp(300px,58vh,480px);touch-action:pan-y;cursor:grab}",
     ".av-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}",
+    ".av-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 42%,#273342,#0b1018 80%);color:#e8eef5;cursor:default}",
+    ".av-loading[hidden]{display:none!important}.av-loading button{border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;background:#ff791f;color:#121212}",
     ".av-tag{position:absolute;left:12px;top:12px;margin:0;font-size:12px;font-weight:700;color:#9aa3b2;pointer-events:none}",
     ".av-phases{display:flex;gap:6px;padding:10px 12px 0}",
     ".av-phases span{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 4px;border-radius:999px;background:rgba(255,255,255,.07);color:#9aa3b2;font-size:12px;font-weight:800}",
@@ -99,11 +101,16 @@ export function mountAnatomyViewer(container, settings) {
   container.style.minHeight = "0";
 
   const stage = el("div", "av-stage");
-  const canvas = el("canvas");
-  canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", def.label);
-  stage.appendChild(canvas);
-  stage.appendChild(el("p", "av-tag", "Drag to rotate"));
+  let canvas = null;
+  const tag = el("p", "av-tag", "Drag to rotate");
+  tag.hidden = true;
+  const loading = el("div", "av-loading");
+  const status = el("p", "", "Loading 3D Studio…");
+  status.setAttribute("role", "status");
+  const retry = button("Retry 3D demo", () => initStudio());
+  retry.hidden = true;
+  loading.append(status,retry);
+  stage.append(tag,loading);
 
   const phases = el("div", "av-phases");
   const phaseNodes = def.phases.map(function (name, index) {
@@ -163,28 +170,48 @@ export function mountAnatomyViewer(container, settings) {
   }
   let zoom=1;
   const tools=el("div","av-row");
-  const quality=button("Classic",()=>{useGPU=!useGPU;sync()});
-  tools.append(button("−",()=>{zoom=Math.max(.65,zoom-.15)}),button("Reset zoom",()=>{zoom=1}),button("+",()=>{zoom=Math.min(2.5,zoom+.15)}),quality);
+  tools.append(button("−",()=>{zoom=Math.max(.65,zoom-.15)}),button("Reset zoom",()=>{zoom=1}),button("+",()=>{zoom=Math.min(2.5,zoom+.15)}));
   [playButton,restartButton,slowButton,pathButton].forEach(node=>controlRow.appendChild(node));
-  let gpu=null,useGPU=false;
-  quality.hidden=true;
-  const enhanced=el("canvas");
-  enhanced.setAttribute("aria-label",def.label);
-  enhanced.setAttribute("role","img");
-  enhanced.hidden=true;
-  stage.insertBefore(enhanced,canvas);
-  function fallback(){
-    useGPU=false;
-    quality.hidden=true;
-    if(gpu)gpu.dispose();
-    gpu=null;sync();
+  let gpu=null, ready=false, initializing=false, studioModule=null, loadAttempts=0;
+
+  function releaseStudio(){
+    ready=false;drag=null;
+    if(canvas)canvas.removeEventListener("webglcontextlost",studioLost);
+    if(gpu){try{gpu.dispose()}catch(error){console.warn("Could not release Studio",error)}gpu=null}
+    if(canvas){canvas.remove();canvas=null}
+    tag.hidden=true;
   }
-  enhanced.addEventListener("webglcontextlost",fallback);
-  if(settings.studio) import("./studio.js").then(({studio})=>{
+  function studioError(error){
     if(disposed)return;
-    gpu=studio(enhanced,def);
-    useGPU=true;quality.hidden=false;sync();
-  }).catch(()=>{if(!disposed)fallback()});
+    console.warn("3D Studio unavailable",error);
+    releaseStudio();
+    initializing=false;
+    status.textContent="3D Studio could not load on this device. You can retry or review the exercise instructions.";
+    retry.hidden=false;
+    loading.hidden=false;
+  }
+  function studioLost(event){event.preventDefault();studioError(new Error("WebGL context lost"))}
+  async function initStudio(){
+    if(disposed||initializing)return;
+    initializing=true;
+    releaseStudio();
+    status.textContent="Loading 3D Studio…";retry.hidden=true;loading.hidden=false;
+    try{
+      if(!studioModule){
+        const attempt=++loadAttempts;
+        studioModule=await import("./studio.js?v=118"+(attempt>1?"&retry="+attempt:""));
+      }
+      const {studio}=studioModule;
+      if(disposed)return;
+      canvas=el("canvas");canvas.setAttribute("aria-label",def.label);canvas.setAttribute("role","img");canvas.hidden=true;
+      stage.insertBefore(canvas,tag);
+      canvas.addEventListener("webglcontextlost",studioLost);
+      gpu=studio(canvas,def);
+      initializing=false;
+      // Only reveal the new renderer after its first successful frame.
+      draw();
+    }catch(error){studioError(error)}
+  }
 
   const legend = el("div", "av-legend");
   const title = el("h4", "", "Muscles worked ");
@@ -237,119 +264,51 @@ export function mountAnatomyViewer(container, settings) {
       choices[id].classList.toggle("on",id===choice);
       choices[id].setAttribute("aria-pressed",String(id===choice));
     }
-    quality.textContent=useGPU?"Classic":"Studio";
-    enhanced.hidden=!useGPU;canvas.hidden=useGPU;
     chipButtons.forEach(function (chip) {
       chip.classList.toggle("on", chip.dataset.id === state.focus);
     });
   }
 
-  const context = canvas.getContext("2d");
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   let disposed = false;
   let visible = true;
   let raf = 0;
   let last = 0;
-  let skip = false;
-  let strain = 0;
-  let degraded = false;
   let drag = null;
 
-  function resize() {
-    const width = Math.round(stage.clientWidth * dpr);
-    const height = Math.round(stage.clientHeight * dpr);
-    if (width && height && (canvas.width !== width || canvas.height !== height)) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-  }
-
   function draw() {
+    if(disposed||!gpu||!canvas)return;
+    const width=Math.round(stage.clientWidth*dpr),height=Math.round(stage.clientHeight*dpr);
+    if(!width||!height)return;
     const phase=def.phase(state.t).p;
     if(phase!==state.phase){state.phase=phase;sync()}
-    if(useGPU&&gpu){
-      try {gpu.draw(state,canvas.width,canvas.height,zoom);return}
-      catch(err){console.warn("Studio fallback",err);fallback()}
-    }
-    setGender(state.gender);
-    canvas.style.transform="scale("+zoom+")";
-    const started = performance.now();
-    const data = frame({
-      t: state.t,
-      yaw: state.yaw,
-      pitch: state.pitch,
-      W: canvas.width,
-      H: canvas.height,
-      dark: true,
-      focus: state.focus,
-      path: state.path
-    }, def);
-    const pts = data.pts;
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.lineJoin = "round";
-    context.lineCap = "round";
-    for (let i = 0; i < data.under.length; i++) {
-      const shape = data.under[i];
-      const p = shape.p;
-      context.fillStyle = shape.c;
-      context.beginPath();
-      context.moveTo(p[0], p[1]);
-      for (let j = 2; j < p.length; j += 2) context.lineTo(p[j], p[j + 1]);
-      context.closePath();
-      context.fill();
-    }
-    for (let i = 0; i < data.n; i++) {
-      const q = data.ord[i];
-      const offset = data.off[q];
-      const count = data.cnt[q];
-      context.beginPath();
-      context.moveTo(pts[offset], pts[offset + 1]);
-      for (let j = 1; j < count; j++) context.lineTo(pts[offset + j * 2], pts[offset + j * 2 + 1]);
-      if (data.kind[q]) {
-        context.lineWidth = dpr * data.lw[q];
-        context.strokeStyle = data.col[q];
-        context.stroke();
-      } else {
-        context.fillStyle = data.col[q];
-        context.fill();
-      }
-    }
-    if (performance.now() - started > 20) {
-      strain += 1;
-      if (strain > 8) degraded = true;
-    } else {
-      strain = 0;
-    }
-    if (data.phase !== state.phase) {
-      state.phase = data.phase;
-      sync();
-    }
+    try{
+      gpu.draw(state,width,height,zoom);
+      if(!ready){ready=true;canvas.hidden=false;loading.hidden=true;tag.hidden=false}
+    }catch(error){studioError(error)}
   }
 
   function loop(now) {
     if (disposed) return;
     raf = requestAnimationFrame(loop);
-    if (document.hidden || !visible) {
+    if (document.hidden || !visible || !gpu || !ready) {
+      if(gpu&&!ready&&!document.hidden&&visible)draw();
       last = now;
       return;
     }
     if (last && now - last < 30) return;
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
-    if (degraded && !useGPU) {
-      skip = !skip;
-      if (skip) return;
-    }
     const pace = 1;
     if (state.play) state.t += dt * (state.slow ? 0.5 : 1) * pace;
     if (state.orbit) state.targetYaw += 24 * dt * pace;
     const diff = (((state.targetYaw - state.yaw) % 360) + 540) % 360 - 180;
-    state.yaw += diff * Math.min(1, dt * (degraded ? 14 : 7));
-    resize();
-    if (canvas.width && canvas.height) draw();
+    state.yaw += diff * Math.min(1, dt * 7);
+    draw();
   }
 
   function onDown(event) {
+    if(!ready||event.target===retry)return;
     drag = { x: event.clientX, y: event.clientY };
     state.orbit = false;
     try { stage.setPointerCapture(event.pointerId); } catch (error) { return; }
@@ -373,7 +332,7 @@ export function mountAnatomyViewer(container, settings) {
   stage.addEventListener("pointerup", onUp);
   stage.addEventListener("pointercancel", onUp);
 
-  const resizeObserver = new ResizeObserver(resize);
+  const resizeObserver = new ResizeObserver(draw);
   resizeObserver.observe(stage);
   const visibilityObserver = new IntersectionObserver(function (entries) {
     visible = entries[entries.length - 1].isIntersecting;
@@ -398,13 +357,12 @@ export function mountAnatomyViewer(container, settings) {
       sync();
     },
     getView: function () {
-      return { playing: state.play, time: state.t, yaw: state.yaw, pitch: state.pitch, focus: state.focus,gender:state.gender,choice,zoom,studio:useGPU };
+      return { playing: state.play, time: state.t, yaw: state.yaw, pitch: state.pitch, focus: state.focus,gender:state.gender,choice,zoom,studio:ready };
     },
     dispose: function () {
       if (disposed) return;
       disposed = true;
-      enhanced.removeEventListener("webglcontextlost",fallback);
-      if(gpu)gpu.dispose();
+      releaseStudio();
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       visibilityObserver.disconnect();
@@ -415,13 +373,8 @@ export function mountAnatomyViewer(container, settings) {
     }
   };
 
-  if (!context) {
-    container.replaceChildren(el("p", "av-note", "This device cannot draw the 3D demo."));
-    return api;
-  }
-
   sync();
-  resize();
+  initStudio();
   raf = requestAnimationFrame(loop);
   return api;
 }

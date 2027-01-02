@@ -43,7 +43,7 @@ test('PWA and native app entry remain at root while public sitemap and build are
   const m=JSON.parse(file('manifest.webmanifest'));
   assert.equal(m.start_url,'./');assert.equal(m.id,'./');
   const sw=file('sw.js');
-  assert.ok(sw.includes('gofit-v117-public-website'));
+  assert.ok(sw.includes('gofit-v118-studio-menu'));
   assert.ok(sw.includes('marketing'));
   assert.ok(file('robots.txt').includes('https://gofit-coach.com/sitemap.xml'));
   for(const page of pages)assert.ok(file('sitemap.xml').includes('<loc>https://gofit-coach.com/'+page+'</loc>'));
@@ -52,4 +52,25 @@ test('PWA and native app entry remain at root while public sitemap and build are
     assert.ok(build.includes('robots.txt sitemap.xml'));
     assert.ok(build.includes('files'));
   }
+});
+test('all four public pages have accessible mobile navigation with the same links as desktop',()=>{
+  for(const page of pages){
+    const html=file(page+'.html');
+    assert.match(html,/<details class="mobile-menu"><summary aria-label="Open navigation menu">/);
+    const desktop=html.match(/<nav class="navlinks desktop-nav"[^>]*>(.*?)<\/nav>/)[1];
+    const mobile=html.match(/<nav class="navlinks mobile-links"[^>]*>(.*?)<\/nav>/)[1];
+    assert.equal(desktop,mobile);
+  }
+  const css=file('files/marketing/site.css');
+  assert.match(css,/\.top \.desktop-nav\{display:none\}/);
+  assert.match(css,/\.mobile-menu:not\(\[open\]\) \.mobile-links\{display:none\}/);
+});
+test('shared renderer is Studio-only and shows loading until the first successful 3D frame',()=>{
+  const viewer=file('js/viewer/anatomy-viewer.js');
+  assert.doesNotMatch(viewer,/getContext\("2d"\)|button\("Classic"|useGPU|\bframe\(/);
+  assert.match(viewer,/Loading 3D Studio/);
+  assert.match(viewer,/canvas.hidden=true/);
+  assert.match(viewer,/gpu.draw\(state,width,height,zoom\);\s*if\(!ready\)\{ready=true;canvas.hidden=false/);
+  assert.match(viewer,/Retry 3D demo/);
+  assert.match(viewer,/if\(disposed\)return;/);
 });

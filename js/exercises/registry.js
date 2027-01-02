@@ -1,5 +1,5 @@
 import { SHRUG_ANATOMY } from "./anatomy-shrug.js";
-import { mountAnatomyViewer } from "../viewer/anatomy-viewer.js";
+import { mountAnatomyViewer } from "../viewer/anatomy-viewer.js?v=118";
 import { ROW_ANATOMY, DB_ROW_ANATOMY, PACK_ROW_ANATOMY } from "./anatomy-row.js";
 import { PULLDOWN_ANATOMY } from "./anatomy-pulldown.js";
 import { INCLINE_PRESS_ANATOMY } from "./anatomy-incline-press.js";
@@ -90,8 +90,7 @@ export function exerciseDemo(anim, name) {
   if(/^(?:(?:standing )?(?:dumbbell|db) )?shrugs?$/i.test(label.trim()))return {anatomy:SHRUG_ANATOMY,studio:true};
   const anatomy = ANATOMY_DEMOS.find(function (entry) { return entry[0].test(label); });
   if(!anatomy)return null;
-  const classicOnly=/^(a^)$/.test(label.trim()); // exercises that must keep the classic renderer — add names here
-  return {anatomy:anatomy[1],studio:!classicOnly}
+  return {anatomy:anatomy[1],studio:true}
 }
 
 export function mountExerciseViewer(container, spec) {
