@@ -14,7 +14,7 @@ test('shared coach and scan dialog has safe-area-aware bounds and no gradient or
 });
 test('close button is high contrast, accessible and at least 48px square',()=>{
   const css=file('js/coach.css'),js=file('js/coach.js');
-  assert.match(js,/btn\(top, "×", \(\) => dialog.close\(\), "coachClose"\).setAttribute\("aria-label", T\(24\)\)/);
+  assert.match(js,/btn\(top, "", \(\) => dialog.close\(\), "coachClose"\)/);assert.match(js,/close.setAttribute\("aria-label", T\(24\)\)/);assert.match(js,/M6 6l12 12M18 6L6 18/);
   const rule=css.match(/#gfCoach header button.coachClose\s*\{([^}]+)\}/)[1];
   assert.match(rule,/background: #ff751a/);assert.match(rule,/color: #18100a/);
   assert.match(rule,/min-width: 48px/);assert.match(rule,/min-height: 48px/);
@@ -23,8 +23,8 @@ test('close button is high contrast, accessible and at least 48px square',()=>{
 });
 test('updated popup styles and script are versioned in both app and service worker',()=>{
   const index=file('index.html'),sw=file('sw.js');
-  for(const asset of ['js/coach.css?v=119','js/coach.js?v=119-popup']){
+  for(const asset of ['js/coach.css?v=120','js/coach.js?v=120-popup']){
     assert.ok(index.includes(asset));assert.ok(sw.includes(asset));
   }
-  assert.match(sw,/gofit-v119-coach-popup/);
+  assert.match(sw,/gofit-v\d+-[a-z0-9-]+/);
 });

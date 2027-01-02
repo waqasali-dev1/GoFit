@@ -181,7 +181,7 @@ body:has(#gfCoach[open]) {
   flex: none;
 }
 /* Keep the close control clear of the device status bar and never wrap it. */
-#gfCoach .coachTop {
+#gfCoach header .coachTop {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto 48px;
   align-items: center;
@@ -210,6 +210,11 @@ body:has(#gfCoach[open]) {
   font: 800 30px/1 system-ui;
   box-shadow: 0 2px 8px #0004;
 }
+#gfCoach header button.coachClose svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
 #gfCoach header button.coachClose:hover {
   background: #ff9b54;
   color: #18100a;
@@ -219,7 +224,7 @@ body:has(#gfCoach[open]) {
   outline-offset: 3px;
 }
 @media (max-width: 360px) {
-  #gfCoach .coachTop { gap: 6px; }
+  #gfCoach header .coachTop { gap: 6px; }
   #gfCoach .coachTop .title { font-size: 17px; }
   #gfCoach .coachTop select { width: min(29vw, 100px); }
 }

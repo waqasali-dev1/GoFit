@@ -1,12 +1,12 @@
 /* GoFit service worker: works offline after the first visit.
    Bump VERSION whenever you upload a new index.html so phones refresh the cache. */
-const VERSION = "gofit-v119-coach-popup";
+const VERSION = "gofit-v121-fast-start";
 const CORE = [
-  "js/coach.css?v=119", "js/coach.js?v=119-popup","js/voice-ui.js?v=12","js/voice-ui.css?v=11",
+  "js/coach.css?v=120", "js/coach.js?v=120-popup","js/voice-ui.js?v=12","js/voice-ui.css?v=11",
   "./",
   "index.html",
   "manifest.webmanifest",
-  "icons/GoFitLoadingSequence.gif?v=90",
+  "icons/GoFitLoadingSequence.webp",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/maskable-512.png",

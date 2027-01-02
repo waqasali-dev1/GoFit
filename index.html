@@ -43,6 +43,8 @@ document.addEventListener('gesturechange',function(e){e.preventDefault()});
 <meta property="og:description" content="Workout planning, interactive exercise demos, nutrition and progress tracking.">
 <meta property="og:url" content="https://gofit-coach.com/">
 <meta property="og:image" content="https://gofit-coach.com/icons/icon-512.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://gslnyqjnaygjrxjwoejn.supabase.co" crossorigin>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
 window.sb = createClient(
@@ -289,11 +291,11 @@ body:has(#gload:not([hidden])){overflow:hidden}
 #gload-retry{margin-top:20px;background:#ff791c;border:0;color:#171009;border-radius:14px;padding:12px 22px;font:inherit;font-weight:750;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#gload-track:not([aria-valuenow]) #gload-fill{animation:none;width:100%;background:#674733}#gload img{display:none}#gload .load-box:before{content:"GoFit Gym";font-size:32px;font-weight:900;font-style:italic}}
 </style>
-<link rel="stylesheet" href="js/coach.css?v=119">
+<link rel="stylesheet" href="js/coach.css?v=120">
 </head><body class="quiz">
 <div id="gload">
   <div class="load-box">
-    <img width="414" height="326" src="icons/GoFitLoadingSequence.gif?v=90" alt="GoFit Gym">
+    <picture><source type="image/webp" srcset="icons/GoFitLoadingSequence.webp"><img width="414" height="326" src="icons/GoFitLoadingSequence.gif?v=90" alt="GoFit Gym"></picture>
     <div class="load-info"><span id="gload-t" role="status" aria-live="polite">Connecting…</span><span id="gload-pct" aria-hidden="true"></span></div>
     <div id="gload-track" role="progressbar" aria-label="Account setup and sync" aria-describedby="gload-t" aria-valuemin="0" aria-valuemax="100"><div id="gload-fill"></div></div>
     <button id="gload-retry" type="button" hidden>Reload</button>
@@ -1245,8 +1247,8 @@ function reportLoad(message,done,failed){
     retry.hidden=false;
   },12000);
 }
-function loadStage(key){
-  if(!$("gload").hidden)reportLoad(loadStages[key],loadKeys.indexOf(key));
+function loadStage(key,completed){
+  if(!$("gload").hidden)reportLoad(key==="account"?"Syncing your account…":key==="libraries"?"Loading exercises and meals…":loadStages[key],completed==null?loadKeys.indexOf(key):completed);
 }
 function hideLoad(){
   clearTimeout(loaderTimer);
@@ -1613,45 +1615,53 @@ var res=await window.sb.from("body_measurements").insert(row);
 if(res.error)throw res.error;
 }
 }
+// Start independent reads together after the account has been verified.
 async function fetchRemote(stage){
-var uid=sbUser.id;
-if(stage)stage("profile");
-var profileRes=await window.sb.from("profiles").select("*").eq("id",uid).maybeSingle();
-if(profileRes.error)throw profileRes.error;
-if(stage)stage("goal");
-var goalRes=await window.sb.from("user_goals").select("*").eq("user_id",uid).eq("is_active",true).order("created_at",{ascending:false}).limit(1);
-if(goalRes.error)throw goalRes.error;
-if(stage)stage("sessions");
-var sessionRes=await window.sb.from("workout_sessions").select("*").eq("user_id",uid).order("started_at",{ascending:true});
-if(sessionRes.error)throw sessionRes.error;
-if(stage)stage("exercises");
-var exerciseRes=await window.sb.from("workout_exercises").select("*").eq("user_id",uid);
-if(exerciseRes.error)throw exerciseRes.error;
-if(stage)stage("food");
-var foodRes=await window.sb.from("nutrition_logs").select("*").eq("user_id",uid).order("logged_at",{ascending:true});
-if(foodRes.error)throw foodRes.error;
-if(stage)stage("measures");
-var measureRes=await window.sb.from("body_measurements").select("*").eq("user_id",uid).order("measured_at",{ascending:true});
-if(measureRes.error)throw measureRes.error;
-if(stage)stage("settings");
-var settings=await optionalTable(window.sb.from("user_settings").select("*").eq("user_id",uid).maybeSingle());
-if(stage)stage("daily");
-var daily=await optionalTable(window.sb.from("daily_stats").select("*").eq("user_id",uid).order("stat_date",{ascending:true}));
-return {profile:profileRes.data,goal:goalRes.data&&goalRes.data[0],sessions:sessionRes.data||[],exercises:exerciseRes.data||[],food:foodRes.data||[],measures:measureRes.data||[],settings:settings.rows[0]||null,settingsMissing:settings.missing,daily:daily.rows,dailyMissing:daily.missing};
+var uid=sbUser.id,completed=1,active=true;
+if(stage)stage("account",completed);
+async function read(query){
+  var res=await query;
+  if(res.error)throw res.error;
+  return res;
+}
+async function progress(query){
+  var res=await query;
+  if(active&&stage)stage("account",++completed);
+  return res;
+}
+try{
+  var [profileRes,goalRes,sessionRes,exerciseRes,foodRes,measureRes,settings,daily]=await Promise.all([
+    progress(read(window.sb.from("profiles").select("*").eq("id",uid).maybeSingle())),
+    progress(read(window.sb.from("user_goals").select("*").eq("user_id",uid).eq("is_active",true).order("created_at",{ascending:false}).limit(1))),
+    progress(read(window.sb.from("workout_sessions").select("*").eq("user_id",uid).order("started_at",{ascending:true}))),
+    progress(read(window.sb.from("workout_exercises").select("*").eq("user_id",uid))),
+    progress(read(window.sb.from("nutrition_logs").select("*").eq("user_id",uid).order("logged_at",{ascending:true}))),
+    progress(read(window.sb.from("body_measurements").select("*").eq("user_id",uid).order("measured_at",{ascending:true}))),
+    progress(optionalTable(window.sb.from("user_settings").select("*").eq("user_id",uid).maybeSingle())),
+    progress(optionalTable(window.sb.from("daily_stats").select("*").eq("user_id",uid).order("stat_date",{ascending:true})))
+  ]);
+  return {profile:profileRes.data,goal:goalRes.data&&goalRes.data[0],sessions:sessionRes.data||[],exercises:exerciseRes.data||[],food:foodRes.data||[],measures:measureRes.data||[],settings:settings.rows[0]||null,settingsMissing:settings.missing,daily:daily.rows,dailyMissing:daily.missing};
+}finally{active=false}
 }
 async function loadLibraries(stage){
 if(!window.sb)return;
-if(stage)stage("library");
-var ex=await window.sb.from("exercise_library").select("*");
+var completed=10;
+if(stage)stage("libraries",completed);
+async function read(table){
+  // Each public library is optional; a failed request must not discard the others.
+  try{return await window.sb.from(table).select("*")}
+  catch(error){return {error}}
+  finally{if(stage)stage("libraries",++completed)}
+}
+var [ex,food,meals]=await Promise.all([
+  read("exercise_library"),read("food_library"),read("meal_library")
+]);
 if(!ex.error&&ex.data)EXBANK=ex.data;
-if(stage)stage("foods");
-var food=await window.sb.from("food_library").select("*");
+// Apply foods before meal recipes even when the meal response arrived first.
 if(!food.error&&food.data)food.data.forEach(function(r){
 if(!r.id||F[r.id])return;
 F[r.id]=r.piece_name?[r.name,+r.kcal,+r.protein,+r.carbs,+r.fat,r.piece_name,+r.piece_grams]:[r.name,+r.kcal,+r.protein,+r.carbs,+r.fat];
 });
-if(stage)stage("meals");
-var meals=await window.sb.from("meal_library").select("*");
 if(meals.error||!meals.data)return;
 meals.data.forEach(function(r){
 var slot=null,extras=r.extras||[];
@@ -1683,7 +1693,8 @@ await ensureUser();
 if(canApply&&!canApply())return null;
 if(S.uid&&S.uid!==sbUser.id){var theme=S.th;S={d:0,w:{},wm:{},pr:{},c:{},hs:[],wl:[],wa:{},sp:{},bh:[],th:theme,e:{},ml:{},mp:{}};draft={};dp=copyP({})}
 S.uid=sbUser.id;
-var remote=await fetchRemote(stage);
+var uid=sbUser.id,remote=await fetchRemote(stage);
+if(!sbUser||sbUser.id!==uid||(canApply&&!canApply()))return null;
 if(stage)stage("prepare");
 if(!remote.profile){try{remote.profile=await ensureProfile()}catch(err){remote.profile=null}}
 // The fetch may have begun before a local edit or pending save. Never apply it then.
@@ -1747,7 +1758,7 @@ var flight=(async function(){
 setAuthWait(true,"Loading your account…");
 var account=sbUser&&sbUser.id;
 function current(){return sbUser&&sbUser.id===account}
-function stage(key){if(current())loadStage(key)}
+function stage(key,completed){if(current())loadStage(key,completed)}
 try{await pullCloud(stage)}catch(err){
   lastCloudError=(err&&err.message)||"Could not load your account.";
   if(err&&err.auth){showAuth(lastCloudError);return}
@@ -2176,5 +2187,5 @@ if(new URLSearchParams(location.search).get('coach')==='check'){
 </script>
 <link rel="stylesheet" href="js/voice-ui.css?v=11">
 <script src="js/voice-ui.js?v=12"></script>
-<script src="js/coach.js?v=119-popup"></script>
+<script src="js/coach.js?v=120-popup"></script>
 </body></html>

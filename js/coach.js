@@ -621,7 +621,9 @@
       window.gfVoice?.setLang?.(lang);
       render();
     };
-    btn(top, "×", () => dialog.close(), "coachClose").setAttribute("aria-label", T(24));
+    const close = btn(top, "", () => dialog.close(), "coachClose");
+    close.setAttribute("aria-label", T(24));
+    close.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     if (q) {
       const tabs = el("div", h, "row");
       for (let [m, l] of [
