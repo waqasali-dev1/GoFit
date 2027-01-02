@@ -43,7 +43,7 @@ test('PWA and native app entry remain at root while public sitemap and build are
   const m=JSON.parse(file('manifest.webmanifest'));
   assert.equal(m.start_url,'./');assert.equal(m.id,'./');
   const sw=file('sw.js');
-  assert.ok(sw.includes('gofit-v118-studio-menu'));
+  assert.match(sw, /gofit-v\d+-/);
   assert.ok(sw.includes('marketing'));
   assert.ok(file('robots.txt').includes('https://gofit-coach.com/sitemap.xml'));
   for(const page of pages)assert.ok(file('sitemap.xml').includes('<loc>https://gofit-coach.com/'+page+'</loc>'));

@@ -605,7 +605,7 @@
     dialog.replaceChildren();
     dialog.dir = ["ur", "ar"].includes(lang) ? "rtl" : "ltr";
     const h = el("header", dialog),
-      top = el("div", h, "row");
+      top = el("div", h, "row coachTop");
     el("div", top, "title", "✦ GoFit Coach");
     let select = el("select", top);
     select.setAttribute("aria-label", "Language");
@@ -621,7 +621,7 @@
       window.gfVoice?.setLang?.(lang);
       render();
     };
-    btn(top, "×", () => dialog.close()).setAttribute("aria-label", T(24));
+    btn(top, "×", () => dialog.close(), "coachClose").setAttribute("aria-label", T(24));
     if (q) {
       const tabs = el("div", h, "row");
       for (let [m, l] of [
